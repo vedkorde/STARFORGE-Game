@@ -4,7 +4,7 @@ const H = 720;
 export type Phase = 'ready' | 'playing' | 'paused' | 'over';
 export interface HudState {
   score: number; best: number; hp: number; lv: number; combo: number;
-  boost: number; shield: number; boss: number; banner: boolean; phase: Phase; newBest: boolean;
+  boost: number; shield: number; boss: number; bossId: number; banner: boolean; phase: Phase; newBest: boolean;
 }
 export interface Sector { name: string; a: string; b: string; c: string; bg: string }
 
@@ -16,7 +16,7 @@ export const SECTORS: Sector[] = [
   { name: 'Crimson Storm', a: '#ff5a7e', b: '#ff3d3d', c: '#ffa14d', bg: '#12050a' },
   { name: 'Infinite Void', a: '#ffffff', b: '#9aa7ff', c: '#ff7ad9', bg: '#03030a' },
 ];
-const THRESH = [0, 500, 1200, 2400, 4000, 6000];
+export const THRESH = [0, 500, 1200, 2400, 4000, 6000];
 const DROP_COL = ['#6dffba', '#ffd36b', '#8fb4ff'];
 const FOE = '#ff4fa3';
 /** true = use /player-ship image if it exists (falls back to the built-in vector ship) */
@@ -189,7 +189,7 @@ export class Engine {
     const boss = this.en.find((e) => e.kind === 'boss');
     this.onHud({
       score: this.score, best: this.best, hp: Math.round(this.hp), lv: this.lv, combo: this.combo,
-      boost: Math.ceil(this.boost), shield: Math.ceil(this.shield), boss: boss ? boss.hp / boss.max : -1,
+      boost: Math.ceil(this.boost), shield: Math.ceil(this.shield), boss: boss ? boss.hp / boss.max : -1, bossId: boss ? boss.seed : -1,
       banner: this.banner > 0 && this.phase === 'playing', phase: this.phase, newBest: this.newBest && this.score > 0,
     });
     void force;
