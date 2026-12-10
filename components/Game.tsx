@@ -95,6 +95,116 @@ const ICON = {
 };
 
 /* ------------------------------------------------------------------ */
+/* Decorations: frame details + animated menu background               */
+/* ------------------------------------------------------------------ */
+
+function Deco() {
+  return <span className="fx" aria-hidden="true"><b /></span>;
+}
+
+function Embers() {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current;
+    const ctx = c?.getContext('2d');
+    if (!c || !ctx) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+
+    // pre-rendered glow sprite (cheap to draw many times)
+    const spr = document.createElement('canvas');
+    spr.width = spr.height = 64;
+    const sx = spr.getContext('2d');
+    if (!sx) return;
+    const g = sx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,244,214,1)');
+    g.addColorStop(0.25, 'rgba(255,190,90,.8)');
+    g.addColorStop(0.6, 'rgba(255,120,30,.25)');
+    g.addColorStop(1, 'rgba(255,100,20,0)');
+    sx.fillStyle = g;
+    sx.fillRect(0, 0, 64, 64);
+
+    type P = { x: number; y: number; s: number; vy: number; ph: number; sw: number; a: number };
+    let w = 0, h = 0, raf = 0, last = performance.now();
+    let ps: P[] = [];
+    const spawn = (anywhere: boolean): P => ({
+      x: Math.random() * w, y: anywhere ? Math.random() * h : h + 20,
+      s: 5 + Math.random() * 16, vy: 0.25 + Math.random() * 0.8,
+      ph: Math.random() * 6.28, sw: 0.3 + Math.random() * 0.9, a: 0.35 + Math.random() * 0.65,
+    });
+    const resize = () => {
+      w = c.clientWidth; h = c.clientHeight;
+      c.width = Math.round(w * dpr); c.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ps = Array.from({ length: w < 700 ? 12 : 30 }, () => spawn(true));
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    const tick = (t: number) => {
+      const dt = Math.min(40, t - last) / 16.7;
+      last = t;
+      ctx.clearRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'lighter';
+      for (const p of ps) {
+        p.y -= p.vy * dt;
+        p.ph += 0.015 * dt;
+        p.x += Math.sin(p.ph) * p.sw * dt * 0.6;
+        if (p.y < -20) Object.assign(p, spawn(false));
+        const fade = Math.min(1, (h - p.y) / 90, (p.y + 20) / 140);
+        ctx.globalAlpha = Math.max(0, p.a * fade * (0.75 + 0.25 * Math.sin(p.ph * 3)));
+        ctx.drawImage(spr, p.x - p.s / 2, p.y - p.s / 2, p.s, p.s);
+      }
+      ctx.globalAlpha = 1;
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    const onVis = () => {
+      cancelAnimationFrame(raf);
+      if (!document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); }
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
+  return <canvas ref={ref} className="bg-fire" />;
+}
+
+function Backdrop({ solid }: { solid: boolean }) {
+  return (
+    <div className={`bg ${solid ? 'solid' : 'veil'}`} aria-hidden="true">
+      {solid && <div className="bg-art" />}
+      {solid && <div className="bg-grade" />}
+      {solid && <div className="bg-glow" />}
+      {solid && <div className="bg-stars far" />}
+      {solid && <div className="bg-stars" />}
+      <svg className="bg-rings" viewBox="0 0 600 600">
+        <g>
+          <circle cx="300" cy="300" r="290" strokeWidth="1" strokeDasharray="2 9" />
+          <circle cx="300" cy="300" r="270" strokeWidth=".6" />
+        </g>
+        <g>
+          <circle cx="300" cy="300" r="225" strokeWidth="5" strokeDasharray="170 60 40 60" opacity=".6" />
+          <circle cx="300" cy="300" r="212" strokeWidth=".6" />
+        </g>
+        <g>
+          <circle cx="300" cy="300" r="160" strokeWidth="1.5" strokeDasharray="90 40 8 40" />
+          <path d="M300 128v22M300 450v22M128 300h22M450 300h22" strokeWidth="2" />
+        </g>
+      </svg>
+      {solid && <Embers />}
+      <div className="bg-hud"><i /><i /><i /><i /></div>
+      <div className="bg-rail l" />
+      <div className="bg-rail r" />
+      <div className="bg-vignette" />
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Animated leaderboard (rows slide to their new position)             */
 /* ------------------------------------------------------------------ */
 
@@ -203,6 +313,7 @@ function HowTo({ onClose, cta }: { onClose: () => void; cta: string }) {
         <div className="how-grid">
           <article className="card how">
             <span className="ctag">Controls</span>
+            <Deco />
             <h3><span className="hn">1</span>Controls</h3>
             <ul>
               <li><b>Phone / tablet</b> — touch and drag. Your ship follows your finger.</li>
@@ -213,6 +324,7 @@ function HowTo({ onClose, cta }: { onClose: () => void; cta: string }) {
 
           <article className="card how">
             <span className="ctag">Scoring</span>
+            <Deco />
             <h3><span className="hn">2</span>Score &amp; combo</h3>
             <ul>
               <li>Asteroid <b>40</b> · Dart <b>60</b> · Drone <b>70</b> · Boss <b>600</b> points.</li>
@@ -224,6 +336,7 @@ function HowTo({ onClose, cta }: { onClose: () => void; cta: string }) {
 
           <article className="card how">
             <span className="ctag">Items</span>
+            <Deco />
             <h3><span className="hn">3</span>Pickups</h3>
             <ul className="picks">
               <li><span className="pk"><Icon d={ICON.cross} /></span><div><b>Repair gem</b><small>Restores 30 hull.</small></div></li>
@@ -234,6 +347,7 @@ function HowTo({ onClose, cta }: { onClose: () => void; cta: string }) {
 
           <article className="card how">
             <span className="ctag">Threats</span>
+            <Deco />
             <h3><span className="hn">4</span>Dangers &amp; sectors</h3>
             <ul>
               <li><b>Hull 100.</b> Crashing costs 18, enemy bullets 10, a boss hit 22. At 0 your ship is destroyed.</li>
@@ -326,6 +440,7 @@ export function GameOverView({
 
   return (
     <div className="overlay dim over">
+      <img className="edition-brand" src="/logo_topnav_20th.webp" alt="Technex 20th Edition" decoding="async" />
       <div className="wrap">
         <h2 className="card-title">Ship destroyed</h2>
         <p className="sub">Reached sector {lvIndex + 1} · {sec.name}</p>
@@ -333,6 +448,7 @@ export function GameOverView({
         <div className="over-grid">
           <section className="card result-card">
             <span className="ctag">Mission report</span>
+            <Deco />
             <div className="score-big">
               <span className="lbl">Final score</span>
               <strong>{pad(shownScore)}</strong>
@@ -362,6 +478,7 @@ export function GameOverView({
 
           <section className="card lb">
             <span className="ctag">Standings</span>
+            <Deco />
             <h2>Top {BOARD_SIZE}<small>{rank ? `${rank.total} pilots` : ''}</small></h2>
             {rank ? (
               <>
@@ -387,14 +504,400 @@ export function GameOverView({
 }
 
 /* ------------------------------------------------------------------ */
+/* Arcade (desktop / landscape)                                        */
+/* 1) page khulte hi intro video chalta hai                            */
+/* 2) video khatam -> arcade frame poori screen pe, game uske screen   */
+/*    (transparent hole) ke andar                                      */
+/*                                                                     */
+/* Frame poori window bharta hai: na crop, na khali jagah.             */
+/* Image 3 hisson me kaati jaati hai; beech ka hissa (seedha bezel)    */
+/* window ke hisaab se kheencha jaata hai, baaki hisse (joystick,      */
+/* lights, kone) kabhi nahi bigadte.                                   */
+/*                                                                     */
+/* public/ me ye files chahiye:                                        */
+/*   /game_desktop_new.webm   (intro video)                            */
+/*   /arcade.webp             (2560 x 1440, screen TRANSPARENT)        */
+/* ------------------------------------------------------------------ */
+
+const INTRO_WEBM = '/game_desktop_new.webm';
+const INTRO_MP4 = '/game_desktop_new.mp4'; // backup: purane Safari ke liye (optional)
+const ARCADE_IMG = '/arcade.webp';
+
+const MIN_H = 720; // game ko kam se kam itni "virtual height" milti hai (chhoti screen pe auto scale-down)
+const FRAME_BG = '#3a0001'; // video ke aas-paas / loading ke waqt ka rang
+
+// arcade.webp ka size aur transparent screen (pixels)
+const AIW = 2560, AIH = 1440;
+const HOLE = { l: 89, t: 143, r: 2457, b: 1146 };
+// kheenche jaane wale beech ke hisse (joystick / lights se door, sirf seedha bezel)
+const STX: [number, number] = [900, 1700]; // wide window: ye columns chaudi hoti hain
+const STY: [number, number] = [500, 900];  // tall window: ye rows lambi hoti hain
+const BLEED = 6;      // game box hole se itna bada (frame ke neeche chhup jata hai)
+const SAFE_X = 0.04;  // UI ka safe margin (game box ka fraction) - screen ke gol kinaron se bachne ke liye
+const SAFE_Y = 0.05;
+
+// game ke andar HUD/menu/logo ko screen ke rounded kinaron se kata hone se bachane wala margin
+const ARC_CSS = `
+.arc-inner{--pad:var(--safe-y);--padx:var(--safe-x)}
+.arc-inner .hud{right:var(--safe-x)}
+.arc-inner .mid{right:var(--safe-x)}
+.arc-inner .overlay{padding:var(--safe-y) var(--safe-x)}
+.arc-inner .edition-brand{top:max(var(--safe-y),clamp(18px,3.5cqh,34px));left:max(var(--safe-x),max(20px,calc(50% - 490px)))}
+`;
+
+interface ArcLayout {
+  k: number;
+  exX: number; exY: number;                 // extra chaudai / unchai jo beech ka hissa bharta hai
+  mx: (x: number) => number;                // image x -> window x
+  my: (y: number) => number;                // image y -> window y
+  box: { left: number; top: number; width: number; height: number };
+}
+
+function arcLayout(vw: number, vh: number): ArcLayout {
+  const wide = vw / vh >= AIW / AIH;
+  const k = wide ? vh / AIH : vw / AIW;
+  const exX = wide ? vw - AIW * k : 0;
+  const exY = wide ? 0 : vh - AIH * k;
+  const stretch = (v: number, [a, b]: [number, number], ex: number) => {
+    if (v <= a) return v * k;
+    if (v >= b) return v * k + ex;
+    return a * k + ((v - a) / (b - a)) * ((b - a) * k + ex);
+  };
+  const mx = (x: number) => stretch(x, STX, exX);
+  const my = (y: number) => stretch(y, STY, exY);
+  const l = mx(HOLE.l - BLEED), t = my(HOLE.t - BLEED), r = mx(HOLE.r + 1 + BLEED), b = my(HOLE.b + 1 + BLEED);
+  return { k, exX, exY, mx, my, box: { left: l, top: t, width: r - l, height: b - t } };
+}
+
+function Arcade({ children }: { children: React.ReactNode }) {
+  const root = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const cv = useRef<HTMLCanvasElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const art = useRef<HTMLImageElement | null>(null);
+  const [done, setDone] = useState(false);       // video khatam -> arcade + game dikhao
+  const [blocked, setBlocked] = useState(false); // browser ne autoplay roka
+  const [artReady, setArtReady] = useState(false);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  const [fit, setFit] = useState({ s: 1, w: 0, h: 0 }); // game ka scale + virtual size
+
+  // arcade image load
+  useEffect(() => {
+    let alive = true;
+    const img = new Image();
+    img.onload = () => { if (alive) { art.current = img; setArtReady(true); } };
+    img.onerror = () => { if (alive) setArtReady(true); }; // file na mile to bhi game dikhao
+    img.src = ARCADE_IMG;
+    return () => { alive = false; };
+  }, []);
+
+  // window ka size
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    const measure = () => setSize((p) => (p.w === el.clientWidth && p.h === el.clientHeight ? p : { w: el.clientWidth, h: el.clientHeight }));
+    measure();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', measure);
+      return () => window.removeEventListener('resize', measure);
+    }
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const lay = useMemo(() => (size.w && size.h ? arcLayout(size.w, size.h) : null), [size.w, size.h]);
+
+  // frame ko canvas pe 3 hisson me banao (sirf resize pe, game ke dauran koi kharch nahi)
+  useEffect(() => {
+    const c = cv.current;
+    const img = art.current;
+    if (!c || !img || !lay) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cw = Math.round(size.w * dpr), ch = Math.round(size.h * dpr);
+    if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+    const g = c.getContext('2d');
+    if (!g) return;
+    g.clearRect(0, 0, cw, ch);
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    const wide = lay.exX > 0.5;
+    const tall = lay.exY > 0.5;
+    const iw = img.naturalWidth || AIW, ih = img.naturalHeight || AIH;
+    const sx = iw / AIW, sy = ih / AIH; // agar image ka size alag ho
+    const slice = (x0: number, x1: number, y0: number, y1: number, dx0: number, dx1: number, dy0: number, dy1: number) => {
+      const X0 = Math.round(dx0 * dpr), X1 = Math.round(dx1 * dpr), Y0 = Math.round(dy0 * dpr), Y1 = Math.round(dy1 * dpr);
+      if (X1 <= X0 || Y1 <= Y0) return;
+      g.drawImage(img, x0 * sx, y0 * sy, (x1 - x0) * sx, (y1 - y0) * sy, X0, Y0, X1 - X0, Y1 - Y0);
+    };
+    if (wide || !tall) {
+      const [a, b] = STX;
+      slice(0, a, 0, AIH, 0, lay.mx(a), 0, size.h);
+      slice(a, b, 0, AIH, lay.mx(a), lay.mx(b), 0, size.h);
+      slice(b, AIW, 0, AIH, lay.mx(b), size.w, 0, size.h);
+    } else {
+      const [a, b] = STY;
+      slice(0, AIW, 0, a, 0, size.w, 0, lay.my(a));
+      slice(0, AIW, a, b, 0, size.w, lay.my(a), lay.my(b));
+      slice(0, AIW, b, AIH, 0, size.w, lay.my(b), size.h);
+    }
+  }, [lay, size.w, size.h, artReady]);
+
+  // screen box ka size naapo: chhota ho to game ko scale-down karo taaki kuch kate nahi
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const measure = () => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      if (!w || !h) return;
+      const s = Math.min(1, h / MIN_H);
+      setFit((p) => (p.s === s && Math.abs(p.w - w / s) < 0.5 && Math.abs(p.h - h / s) < 0.5 ? p : { s, w: w / s, h: h / s }));
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    measure();
+    return () => ro.disconnect();
+  }, []);
+
+  // size badle to game engine ko resize event bhejo
+  useEffect(() => {
+    const id = requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    return () => cancelAnimationFrame(id);
+  }, [fit.s, fit.w, fit.h, lay]);
+
+  // page khulte hi video: pehle sound ke saath, roka gaya to muted
+  useEffect(() => {
+    const v = video.current;
+    if (!v) return;
+    v.src = v.canPlayType('video/webm; codecs="vp9, opus"') ? INTRO_WEBM : INTRO_MP4;
+    v.muted = false;
+    v.play().catch(() => {
+      v.muted = true;
+      v.play().catch(() => setBlocked(true));
+    });
+  }, []);
+
+  const skip = () => {
+    video.current?.pause();
+    setDone(true);
+  };
+
+  const fade = 'opacity .7s ease';
+  const ready = done && artReady;
+
+  const boxStyle: React.CSSProperties = {
+    position: 'absolute',
+    left: lay?.box.left ?? 0,
+    top: lay?.box.top ?? 0,
+    width: lay?.box.width ?? 0,
+    height: lay?.box.height ?? 0,
+    overflow: 'hidden',
+    isolation: 'isolate',
+    background: '#000',
+    opacity: ready ? 1 : 0,
+    transition: fade,
+    pointerEvents: ready ? 'auto' : 'none',
+  };
+
+  const innerStyle = {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    width: fit.w || '100%',
+    height: fit.h || '100%',
+    transform: fit.s < 1 ? `scale(${fit.s})` : undefined,
+    transformOrigin: '0 0',
+    containerType: 'size',
+    containerName: 'scr',
+    '--safe-x': `${SAFE_X * fit.w}px`,
+    '--safe-y': `${SAFE_Y * fit.h}px`,
+  } as React.CSSProperties;
+
+  return (
+    <div ref={root} style={{ position: 'absolute', inset: 0, background: FRAME_BG, overflow: 'hidden' }}>
+      <style>{ARC_CSS}</style>
+
+      {/* 1) game (frame ke neeche, transparent screen se dikhta hai) */}
+      <div ref={box} style={boxStyle}>
+        <div className="arc-inner" style={innerStyle}>
+          {children}
+        </div>
+      </div>
+
+      {/* 2) arcade frame: poori window, game ke upar. Screen transparent hai -> kinare sharp */}
+      <canvas
+        ref={cv}
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          pointerEvents: 'none',
+          opacity: ready ? 1 : 0,
+          transition: fade,
+        }}
+      />
+
+      {/* 3) intro video: poori video dikhti hai (crop nahi), khatam hone par fade out */}
+      <video
+        ref={video}
+        playsInline
+        preload="auto"
+        onPlay={() => setBlocked(false)}
+        onEnded={() => setDone(true)}
+        onError={() => setDone(true)} // file na mile to seedha game dikha do
+        style={{
+          position: 'absolute',
+          inset: 0,
+          width: '100%',
+          height: '100%',
+          objectFit: 'contain',
+          opacity: done ? 0 : 1,
+          transition: fade,
+          pointerEvents: 'none',
+        }}
+      />
+
+      {!done && (
+        <button
+          onClick={skip}
+          style={{
+            position: 'absolute',
+            right: 16,
+            bottom: 16,
+            zIndex: 5,
+            padding: '8px 16px',
+            background: 'rgba(0,0,0,.55)',
+            border: '1px solid rgba(255,255,255,.4)',
+            color: '#fff',
+            fontSize: 12,
+            letterSpacing: '.14em',
+            textTransform: 'uppercase',
+          }}
+        >
+          Skip ›
+        </button>
+      )}
+
+      {!done && blocked && (
+        <button
+          onClick={() => {
+            const v = video.current;
+            if (v) {
+              v.muted = false;
+              void v.play().then(() => setBlocked(false)).catch(() => skip());
+            }
+          }}
+          style={{
+            position: 'absolute',
+            left: '50%',
+            top: '50%',
+            transform: 'translate(-50%, -50%)',
+            zIndex: 5,
+            padding: '14px 28px',
+            background: 'rgba(0,0,0,.65)',
+            border: '1px solid rgba(255,200,120,.8)',
+            color: '#ffe4b0',
+            fontSize: 16,
+            letterSpacing: '.1em',
+            textTransform: 'uppercase',
+          }}
+        >
+          ▶ Tap to start
+        </button>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Mobile console (portrait phones only)                               */
+/* Desktop / landscape keep the <Arcade> shell above, untouched.       */
+/* The game runs inside the yellow screen of the console image.        */
+/*                                                                     */
+/* public/ me ye file chahiye:                                         */
+/*   /console-mobile.webp   (console frame, screen is TRANSPARENT)     */
+/* ------------------------------------------------------------------ */
+
+const MC_IMG = '/console-mobile.webp';
+
+// Portrait phones / narrow windows get the console. Everything else gets <Arcade>.
+const MOBILE_Q = '(max-width: 820px) and (max-aspect-ratio: 1/1)';
+
+function MobileConsole({ children }: { children: React.ReactNode }) {
+  const [ready, setReady] = useState(false);
+
+  // preload the frame; show the game only once the frame is there (no flash of a bare rectangle)
+  useEffect(() => {
+    let alive = true;
+    const img = new Image();
+    const done = () => { if (alive) setReady(true); };
+    img.onload = done;
+    img.onerror = done; // file missing -> still show the game
+    img.src = MC_IMG;
+    if (img.complete) done();
+    return () => { alive = false; };
+  }, []);
+
+  // once visible, make the engine re-measure its canvas
+  useEffect(() => {
+    const id = requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    return () => cancelAnimationFrame(id);
+  }, [ready]);
+
+  return (
+    <div className="mc-root">
+      <div className="mc-frame">
+        {/* game lives in the screen hole; the frame (3 slices) is drawn on top of it */}
+        <div className="mc-screen" style={{ opacity: ready ? 1 : 0 }}>
+          <div className="mc-inner">{children}</div>
+        </div>
+
+        {/* frame = top slice + stretched middle + bottom slice -> fills ANY phone height, gold touches the edges */}
+        <div className="mc-art mc-mid" aria-hidden="true" />
+        <div className="mc-art mc-top" aria-hidden="true" />
+        <div className="mc-art mc-bot" aria-hidden="true" />
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Main component                                                      */
 /* ------------------------------------------------------------------ */
 
-export default function Game() {
+function GameInner({ mobile }: { mobile: boolean }) {
+  const Shell = mobile ? MobileConsole : Arcade;
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | null>(null);
 
   const [hud, setHud] = useState<HudState>(initial);
+
+  // The engine reports its HUD every frame. Re-rendering React that often causes lag,
+  // so we only push to React ~11x/second, except when something important changes.
+  const hudLatest = useRef<HudState>(initial);
+  const hudLast = useRef(0);
+  const hudTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pushHud = useCallback((arg: HudState | ((p: HudState) => HudState)) => {
+    const prev = hudLatest.current;
+    const next = typeof arg === 'function' ? arg(prev) : arg;
+    hudLatest.current = next;
+    const urgent =
+      next.phase !== prev.phase || next.lv !== prev.lv || next.banner !== prev.banner ||
+      next.bossId !== prev.bossId || (next.boss >= 0) !== (prev.boss >= 0) ||
+      next.newBest !== prev.newBest || next.combo !== prev.combo ||
+      next.boost !== prev.boost || next.shield !== prev.shield;
+    const flush = () => {
+      if (hudTimer.current) { clearTimeout(hudTimer.current); hudTimer.current = null; }
+      hudLast.current = performance.now();
+      setHud(hudLatest.current);
+    };
+    if (urgent || performance.now() - hudLast.current > 90) flush();
+    else if (!hudTimer.current) hudTimer.current = setTimeout(flush, 90);
+  }, []);
+  useEffect(() => () => { if (hudTimer.current) clearTimeout(hudTimer.current); }, []);
   const [sound, setSound] = useState(false);
   const [full, setFull] = useState(false);
 
@@ -454,7 +957,7 @@ export default function Game() {
   useEffect(() => {
     if (!canvas.current) return;
     let active = true;
-    const e = new Engine(canvas.current, setHud);
+    const e = new Engine(canvas.current, pushHud as unknown as typeof setHud);
     engine.current = e;
     void loadBoard();
 
@@ -486,7 +989,7 @@ export default function Game() {
       if (engine.current === e) engine.current = null;
       document.removeEventListener('fullscreenchange', fs);
     };
-  }, [loadBoard]);
+  }, [loadBoard, pushHud]);
 
   /* ---- save the run, then work out the rank before / after ---- */
   const finishRun = useCallback(async () => {
@@ -595,7 +1098,10 @@ export default function Game() {
       data-theme={THEME}
       style={{ ['--sec' as string]: sec.a, ['--sec2' as string]: sec.b }}
     >
+      <Shell>
       <canvas ref={canvas} className="canvas" aria-label="STARFORGE game board" />
+
+      {(hud.phase !== 'playing' || how) && <Backdrop solid={hud.phase === 'ready'} />}
 
       {playing && (
         <>
@@ -627,6 +1133,7 @@ export default function Game() {
 
           <div className="mid">
             <div className="panel">
+              <Deco />
               <div className="sector-row">
                 <span className="sector-badge">{hud.lv + 1}</span>
                 <div className="sector-name">
@@ -637,14 +1144,6 @@ export default function Game() {
               </div>
               <div className="bar sbar" role="progressbar" aria-label="Sector progress" aria-valuenow={Math.round(prog * 100)} aria-valuemin={0} aria-valuemax={100}>
                 <div style={{ width: `${prog * 100}%` }} />
-              </div>
-
-              <div className="hull-row">
-                <span className="hl">HULL</span>
-                <div className="bar hullbar" role="progressbar" aria-label="Hull" aria-valuenow={hud.hp} aria-valuemin={0} aria-valuemax={100}>
-                  <div className={hud.hp < 30 ? 'low' : ''} style={{ width: `${hud.hp}%` }} />
-                </div>
-                <b>{hud.hp}%</b>
               </div>
             </div>
 
@@ -662,6 +1161,25 @@ export default function Game() {
               </div>
             )}
           </div>
+
+          {!mobile && (
+            <div className={`panel hull-dock${hud.hp < 30 ? ' danger' : ''}${hud.shield > 0 ? ' shielded' : ''}`}>
+              <Deco />
+              <span className="hl">Hull</span>
+              <div className="bar hullbar" role="progressbar" aria-label="Hull" aria-valuenow={hud.hp} aria-valuemin={0} aria-valuemax={100}>
+                <div className={hud.hp < 30 ? 'low' : ''} style={{ transform: `scaleX(${clamp(hud.hp, 0, 100) / 100})` }} />
+              </div>
+              <b>{hud.hp}%</b>
+            </div>
+          )}
+
+          {mobile && (
+            <div className="mc-hull" aria-hidden="true">
+              <span>HULL</span>
+              <div className="bar hullbar"><div className={hud.hp < 30 ? 'low' : ''} style={{ width: `${hud.hp}%` }} /></div>
+              <b>{hud.hp}%</b>
+            </div>
+          )}
 
           {hud.banner && (
             <div key={hud.lv} className="banner">
@@ -686,19 +1204,19 @@ export default function Game() {
 
       {hud.phase === 'ready' && (
         <div className="overlay login">
+          <img className="edition-brand" src="/logo_topnav_20th.webp" alt="Technex 20th Edition" />
           <div className="wrap">
-            <div className="event-branding">
-              <img className="technex-brand" src="/technex-logo-hd.webp" alt="TECHNEX 2026" />
-              <img className="edition-brand" src="/logo_topnav_20th.webp" alt="20th Edition" />
+            <div className="logo-wrap">
+              <h1 className="logo sf-text">STARFORGE</h1>
+              <svg className="logo-flare" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0l2.2 9.8L24 12l-9.8 2.2L12 24l-2.2-9.8L0 12l9.8-2.2z" /></svg>
             </div>
-            <div className="presents"><span>Presents</span></div>
-            <h1 className="logo">STARFORGE</h1>
             <p className="sub starforge-tagline"><span>Forge Your Destiny</span></p>
 
             <div className="menu">
               {showForm ? (
                 <form className="glass card" onSubmit={submit} noValidate>
                   <span className="ctag">Sign in</span>
+                  <Deco />
                   <h2>Enter your details to fly</h2>
                   {field('name', 'Name', 'text', 'name', 'Your name')}
                   {field('email', 'Email', 'email', 'email', 'you@example.com')}
@@ -710,6 +1228,7 @@ export default function Game() {
               ) : (
                 <div className="glass card">
                   <span className="ctag">Pilot</span>
+                  <Deco />
                   <h2>Welcome back, {profile!.name.split(' ')[0]}</h2>
                   <div className="stats">
                     <div><span>Highest score</span><strong>{pad(profile!.best)}</strong></div>
@@ -731,6 +1250,7 @@ export default function Game() {
 
               <div className="glass card lb">
                 <span className="ctag">Rankings</span>
+                <Deco />
                 <h2>Scoreboard<small>Top {BOARD_SIZE}</small></h2>
                 {board.length > 0 ? (
                   <RankBoard rows={board} me={meOnBoard} maxHeight={330} />
@@ -745,6 +1265,7 @@ export default function Game() {
               </div>
             </div>
 
+            <div className="foot">
             <div className="chips">
               <span><b>6</b> Sectors</span>
               <span><b>3</b> Bosses</span>
@@ -752,6 +1273,7 @@ export default function Game() {
             </div>
 
             <p className="hint">Drag or use WASD to steer. Your ship fires on its own.</p>
+            </div>
           </div>
         </div>
       )}
@@ -777,6 +1299,28 @@ export default function Game() {
           cta={how.mode === 'start' ? 'Got it — launch!' : 'Close'}
         />
       )}
+      </Shell>
     </main>
   );
+}
+
+/* ------------------------------------------------------------------ */
+/* Entry: phone -> console frame, everything else -> arcade (as before) */
+/* ------------------------------------------------------------------ */
+
+export default function Game() {
+  const [mobile, setMobile] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia(MOBILE_Q);
+    const sync = () => setMobile(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  // first paint (server + first client render): plain dark screen, no flash of the wrong layout
+  if (mobile === null) return <main className="stage" style={{ background: FRAME_BG }} />;
+
+  return <GameInner key={mobile ? 'mobile' : 'desktop'} mobile={mobile} />;
 }

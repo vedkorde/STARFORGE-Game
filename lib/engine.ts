@@ -19,6 +19,7 @@ export const SECTORS: Sector[] = [
 export const THRESH = [0, 500, 1200, 2400, 4000, 6000];
 const DROP_COL = ['#6dffba', '#ffd36b', '#8fb4ff'];
 const FOE = '#ff4fa3';
+const COARSE = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 /** true = use /player-ship image if it exists (falls back to the built-in vector ship) */
 const USE_IMAGE_SHIP = true;
 const BOSS_ACC = ['#ff9a1f', '#3fc8ff', '#ff3d78'];
@@ -60,6 +61,8 @@ export class Engine {
   private img: HTMLImageElement | null = null;
   private ship: HTMLImageElement | null = null;
   private pbg: HTMLCanvasElement | null = null;
+  private vig: HTMLCanvasElement | null = null;
+  private vigW = 0;
   private bossSpr: HTMLCanvasElement[] = [];
   private rockSpr: HTMLCanvasElement[] = [];
   private bossDelay = 0;
@@ -99,7 +102,7 @@ export class Engine {
   }
 
   /** Phones / narrow portrait screens get lighter effects for smooth FPS */
-  private get lite() { return W < 500; }
+  private get lite() { return W < 640 || COARSE; }
   private get bulletCap() { return this.lite ? Math.min(76, 42 + this.bossCount * 4) : Math.min(120, 65 + this.bossCount * 6); }
 
   private loadShip(paths: string[]) {
@@ -144,21 +147,16 @@ export class Engine {
   private buildPortrait() {
     const img = this.img; this.pbg = null;
     if (!img || W / H >= 0.9) return;
-    const k = this.lite ? 1.5 : 2, cw = Math.round(W * k), ch = Math.round(H * k), bh = Math.round(ch * 0.56);
+    // one single image, scaled to COVER the whole portrait screen (centre crop) - no seams, no bands
+    const k = this.lite ? 1.5 : 2, cw = Math.round(W * k), ch = Math.round(H * k);
     const c = document.createElement('canvas'); c.width = cw; c.height = ch;
-    const g = c.getContext('2d')!, aspect = cw / bh;
-    let sh = img.height * 0.72, sw = sh * aspect;
-    if (sw > img.width * 0.6) { sw = img.width * 0.6; sh = sw / aspect; }
-    const sy = Math.min(img.height * 0.27, img.height - sh);
+    const g = c.getContext('2d')!, aspect = cw / ch;
+    let sh = img.height, sw = sh * aspect;
+    if (sw > img.width) { sw = img.width; sh = sw / aspect; }
+    const sx = (img.width - sw) * 0.5, sy = (img.height - sh) * 0.5;
     g.fillStyle = '#021412'; g.fillRect(0, 0, cw, ch);
-    g.drawImage(img, 0, sy, sw, sh, 0, 0, cw, bh);
-    g.drawImage(img, img.width - sw, sy, sw, sh, 0, ch - bh, cw, bh);
-    const m = g.createLinearGradient(0, ch * 0.36, 0, ch * 0.64);
-    m.addColorStop(0, 'rgba(2,20,18,0)'); m.addColorStop(0.5, 'rgba(2,20,18,.92)'); m.addColorStop(1, 'rgba(2,20,18,0)');
-    g.fillStyle = m; g.fillRect(0, ch * 0.36, cw, ch * 0.28);
-    const r = g.createRadialGradient(cw * 0.6, ch * 0.5, 0, cw * 0.6, ch * 0.5, cw * 0.7);
-    r.addColorStop(0, 'rgba(40,200,190,.22)'); r.addColorStop(1, 'rgba(40,200,190,0)');
-    g.fillStyle = r; g.fillRect(0, ch * 0.3, cw, ch * 0.4);
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
     this.pbg = c;
   }
 
@@ -501,10 +499,20 @@ export class Engine {
     return c;
   }
 
+  private glowSpr = new Map<string, HTMLCanvasElement>();
   private glow(x: number, y: number, r: number, col: string, a = 0.5) {
-    const g = this.g, q = g.createRadialGradient(x, y, 0, x, y, r);
-    q.addColorStop(0, hexA(col, a)); q.addColorStop(1, hexA(col, 0));
-    g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2);
+    const g = this.g;
+    let spr = this.glowSpr.get(col);
+    if (!spr) {
+      spr = document.createElement('canvas'); spr.width = spr.height = 64;
+      const c = spr.getContext('2d')!, q = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+      q.addColorStop(0, hexA(col, 1)); q.addColorStop(1, hexA(col, 0));
+      c.fillStyle = q; c.fillRect(0, 0, 64, 64);
+      this.glowSpr.set(col, spr);
+    }
+    const pa = g.globalAlpha; g.globalAlpha = pa * a;
+    g.drawImage(spr, x - r, y - r, r * 2, r * 2);
+    g.globalAlpha = pa;
   }
   private poly(pts: number[][], fill: string | CanvasGradient, stroke?: string, lw = 1.2) {
     const g = this.g; g.beginPath();
@@ -524,7 +532,7 @@ export class Engine {
         g.drawImage(img, (W - dw) / 2 + Math.sin(this.bgT * 0.05) * (dw - W) * 0.4, (H - dh) / 2 + Math.sin(this.bgT * 0.035 + 1) * (dh - H) * 0.4, dw, dh);
       }
       g.fillStyle = hexA(s.bg, 0.22); g.fillRect(0, 0, W, H);
-      g.globalCompositeOperation = 'screen';
+      g.globalCompositeOperation = 'lighter';
       for (const [li, al] of [[this.prevLv, 0.3 * (1 - this.fade)], [this.lv, 0.3 * this.fade]] as [number, number][]) {
         if (al <= 0) continue; g.globalAlpha = al; g.drawImage(this.layers[li], 0, off - H, W, H); g.drawImage(this.layers[li], 0, off, W, H);
       }
@@ -875,8 +883,14 @@ export class Engine {
     }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
 
-    const v = g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.78); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.5)');
-    g.fillStyle = v; g.fillRect(-20, -20, W + 40, H + 40);
+    if (!this.vig || this.vigW !== W) {
+      const vc = document.createElement('canvas'); vc.width = W + 40; vc.height = H + 40;
+      const vg = vc.getContext('2d')!, v = vg.createRadialGradient(W / 2 + 20, H / 2 + 20, H * 0.35, W / 2 + 20, H / 2 + 20, H * 0.78);
+      v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.5)');
+      vg.fillStyle = v; vg.fillRect(0, 0, W + 40, H + 40);
+      this.vig = vc; this.vigW = W;
+    }
+    g.drawImage(this.vig, -20, -20);
     if (this.flash > 0) { g.globalAlpha = this.flash * 0.5; g.fillStyle = this.flashCol; g.fillRect(-20, -20, W + 40, H + 40); g.globalAlpha = 1; }
     g.restore();
   }
