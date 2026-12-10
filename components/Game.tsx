@@ -827,8 +827,33 @@ const MC_IMG = '/console-mobile.webp';
 // Portrait phones / narrow windows get the console. Everything else gets <Arcade>.
 const MOBILE_Q = '(max-width: 820px) and (max-aspect-ratio: 1/1)';
 
+// A phone is a phone even in Chrome's "Desktop site" mode: that mode fakes a wide page
+// (~980px) and a desktop user-agent, but the real screen size stays the same.
+const PHONE_MAX = 600; // short side of the real screen, in CSS px (phones ~360-430, tablets 744+)
+function isPhone() {
+  const touch = navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches;
+  const short = Math.min(window.screen.width, window.screen.height);
+  return touch && short > 0 && short <= PHONE_MAX;
+}
+const wantsMobileShell = () => isPhone() || window.matchMedia(MOBILE_Q).matches;
+
 function MobileConsole({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
+
+  // "Desktop site" mode renders the page ~2.5x too wide, so text would look tiny.
+  // Scale the game back up so it looks the same as in normal mode.
+  const [zoom, setZoom] = useState(1);
+  useEffect(() => {
+    const update = () => {
+      const { width: sw, height: sh } = window.screen;
+      const real = window.innerWidth <= window.innerHeight ? Math.min(sw, sh) : Math.max(sw, sh);
+      const z = real > 0 ? window.innerWidth / real : 1;
+      setZoom(z > 1.15 ? Math.round(z * 100) / 100 : 1);
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
 
   // preload the frame; show the game only once the frame is there (no flash of a bare rectangle)
   useEffect(() => {
@@ -853,7 +878,16 @@ function MobileConsole({ children }: { children: React.ReactNode }) {
       <div className="mc-frame">
         {/* game lives in the screen hole; the frame (3 slices) is drawn on top of it */}
         <div className="mc-screen" style={{ opacity: ready ? 1 : 0 }}>
-          <div className="mc-inner">{children}</div>
+          <div
+            className="mc-inner"
+            style={zoom > 1 ? {
+              inset: 'auto', left: 0, top: 0,
+              width: `${100 / zoom}%`, height: `${100 / zoom}%`,
+              transform: `scale(${zoom})`, transformOrigin: '0 0',
+            } : undefined}
+          >
+            {children}
+          </div>
         </div>
 
         {/* frame = top slice + stretched middle + bottom slice -> fills ANY phone height, gold touches the edges */}
@@ -1314,10 +1348,14 @@ export default function Game() {
 
   useEffect(() => {
     const mq = window.matchMedia(MOBILE_Q);
-    const sync = () => setMobile(mq.matches);
+    const sync = () => setMobile(wantsMobileShell());
     sync();
     mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
+    window.addEventListener('resize', sync);
+    return () => {
+      mq.removeEventListener('change', sync);
+      window.removeEventListener('resize', sync);
+    };
   }, []);
 
   // first paint (server + first client render): plain dark screen, no flash of the wrong layout
