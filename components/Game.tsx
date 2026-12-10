@@ -740,7 +740,7 @@ function Arcade({ children }: { children: React.ReactNode }) {
         }}
       />
 
-      {/* 3) intro video: poori video dikhti hai (crop nahi), khatam hone par fade out */}
+      {/* 3) intro video: poori screen cover karti hai (koi khali patti nahi), khatam hone par fade out */}
       <video
         ref={video}
         playsInline
@@ -753,7 +753,8 @@ function Arcade({ children }: { children: React.ReactNode }) {
           inset: 0,
           width: '100%',
           height: '100%',
-          objectFit: 'contain',
+          objectFit: 'cover',
+          objectPosition: 'center',
           opacity: done ? 0 : 1,
           transition: fade,
           pointerEvents: 'none',
