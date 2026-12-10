@@ -7,7 +7,7 @@ const RESUME_FROM_SAVED = true;
 /** Look of the whole game UI: 'gold' (default) or 'violet' */
 const THEME: 'gold' | 'violet' = 'gold';
 const BOARD_SIZE = 50;
-const ROW_H = 54;
+const ROW_H = 64; // keep in sync with --row-h in globals.css
 const BOSS_NAMES = ['Juggernaut', 'Siege Titan', 'Warlord'];
 
 interface Player { name: string; email: string }
@@ -307,8 +307,10 @@ function HowTo({ onClose, cta }: { onClose: () => void; cta: string }) {
   return (
     <div className="overlay dim howto" role="dialog" aria-modal="true" aria-labelledby="how-title">
       <div className="wrap">
-        <h2 id="how-title" className="card-title">How to play</h2>
-        <p className="sub">Survive the sectors. Destroy everything. Climb the board.</p>
+        <div className="how-head">
+          <h2 id="how-title" className="card-title">How to play</h2>
+          <p className="sub">Survive the sectors. Destroy everything. Climb the board.</p>
+        </div>
 
         <div className="how-grid">
           <article className="card how">
@@ -440,7 +442,6 @@ export function GameOverView({
 
   return (
     <div className="overlay dim over">
-      <img className="edition-brand" src="/logo_topnav_20th.webp" alt="Technex 20th Edition" decoding="async" />
       <div className="wrap">
         <h2 className="card-title">Ship destroyed</h2>
         <p className="sub">Reached sector {lvIndex + 1} · {sec.name}</p>
@@ -542,7 +543,6 @@ const ARC_CSS = `
 .arc-inner .hud{right:var(--safe-x)}
 .arc-inner .mid{right:var(--safe-x)}
 .arc-inner .overlay{padding:var(--safe-y) var(--safe-x)}
-.arc-inner .edition-brand{top:max(var(--safe-y),clamp(18px,3.5cqh,34px));left:max(var(--safe-x),max(20px,calc(50% - 490px)))}
 `;
 
 interface ArcLayout {
@@ -1239,7 +1239,6 @@ function GameInner({ mobile }: { mobile: boolean }) {
 
       {hud.phase === 'ready' && (
         <div className="overlay login">
-          <img className="edition-brand" src="/logo_topnav_20th.webp" alt="Technex 20th Edition" />
           <div className="wrap">
             <div className="logo-wrap">
               <h1 className="logo sf-text">STARFORGE</h1>
@@ -1298,16 +1297,6 @@ function GameInner({ mobile }: { mobile: boolean }) {
                   </div>
                 )}
               </div>
-            </div>
-
-            <div className="foot">
-            <div className="chips">
-              <span><b>6</b> Sectors</span>
-              <span><b>3</b> Bosses</span>
-              <span>Top <b>50</b> Board</span>
-            </div>
-
-            <p className="hint">Drag or use WASD to steer. Your ship fires on its own.</p>
             </div>
           </div>
         </div>
