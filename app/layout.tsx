@@ -1,9 +1,8 @@
 import type { Metadata, Viewport } from 'next';
-import { Unbounded, Chakra_Petch } from 'next/font/google';
 import './globals.css';
 
-const display = Unbounded({ subsets: ['latin'], variable: '--f-display', weight: ['500', '700'] });
-const body = Chakra_Petch({ subsets: ['latin'], variable: '--f-body', weight: ['400', '500', '600'] });
+// Fonts (Unbounded, Chakra Petch, Archivo) are loaded in globals.css,
+// so the build no longer downloads fonts from Google with next/font.
 
 export const metadata: Metadata = {
   title: 'STARFORGE — TECHNEX 2026',
@@ -14,7 +13,11 @@ export const viewport: Viewport = { width: 'device-width', initialScale: 1, them
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className={`${display.variable} ${body.variable}`}>{children}</body>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+      </head>
+      <body>{children}</body>
     </html>
   );
 }

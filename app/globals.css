@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&family=Chakra+Petch:wght@400;500;600&family=Unbounded:wght@500;700&display=swap');
 /* =========================================================
    STARFORGE – global styles  ·  CONSOLE-FRAME theme
    Change the look in Game.tsx:  const THEME = 'gold' | 'violet'
@@ -1064,3 +1064,10 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin: 0 2px; b
 .launch::before { border: 1px solid rgb(70 175 125 / .28); border-top-color: rgb(130 235 180 / .75); }
 .launch::after { background: linear-gradient(90deg, transparent, rgb(170 255 210 / .16), transparent); }
 .launch:hover:not(:disabled) { filter: brightness(1.25) drop-shadow(0 0 10px rgb(60 190 130 / .4)); }
+
+
+/* =========================================================
+   v18 : site fonts loaded here (not via next/font) so the build never
+         depends on downloading fonts from Google
+   ========================================================= */
+:root { --f-display: 'Unbounded', system-ui, sans-serif; --f-body: 'Chakra Petch', system-ui, sans-serif; }
