@@ -483,7 +483,7 @@ export function GameOverView({
             <h2>Top {BOARD_SIZE}<small>{rank ? `${rank.total} pilots` : ''}</small></h2>
             {rank ? (
               <>
-                <RankBoard rows={rank.top} me={inTop ? me : null} fromIndex={fromIndex} animate={inTop} maxHeight={420} />
+                <RankBoard rows={rank.top} me={inTop ? me : null} fromIndex={fromIndex} animate={inTop} maxHeight={352} />
                 {!inTop && rank.newRank != null && (
                   <div className="pinned">
                     <span className="rk">{rank.newRank}</span>
@@ -554,39 +554,79 @@ const ARC_CSS = `
 .arc-inner .hud-tools{display:flex;gap:8px;position:absolute;right:0;bottom:0}
 .arc-inner .mid{left:auto;right:var(--safe-x);top:var(--pad);width:min(520px,44cqw);transform:none}
 
+/* STARFORGE logo image (replaces the old CSS text logo) - same rules for desktop + phone */
+.arc-inner .logo-wrap,.mc-inner .logo-wrap{
+  display:flex;justify-content:center;align-items:center;
+  font-size:0;max-width:100%;margin:0!important;transform:none!important;position:relative;z-index:0;
+}
+.arc-inner .logo-wrap::before,.arc-inner .logo-wrap::after,
+.mc-inner .logo-wrap::before,.mc-inner .logo-wrap::after{display:none!important}
+.sf-logo-h{margin:0;padding:0;font-size:0;line-height:0;background:none;color:inherit}
+.sf-logo-img{
+  --lw:min(86cqw,380px);                     /* phone: logo width */
+  display:block;width:var(--lw);max-width:100%;height:auto;
+  margin:calc(var(--lw) * -.06) auto 0;   /* top glow tucks up (logo sits higher); no negative bottom so the tagline never cuts into the emblem ring */
+  user-select:none;-webkit-user-drag:none;pointer-events:none;
+}
+.arc-inner .starforge-tagline,.mc-inner .starforge-tagline{position:relative;z-index:1}
+.mc-inner .starforge-tagline{margin-top:8px}
+@container scr (min-width: 761px) {
+  .sf-logo-img{--lw:min(54cqw,760px,calc(100cqh * .86))}   /* wider, bigger logo on desktop (shrinks a little on short screens so the frames always fit) */
+  .arc-inner .starforge-tagline{margin-top:clamp(10px,1.6cqh,18px)}
+}
+
 /* start screen: no scrollbar (it shifts everything off-centre) */
 .arc-inner .overlay.login{scrollbar-width:none}
 .arc-inner .overlay.login::-webkit-scrollbar{display:none}
 
-/* compact, even spacing inside the two frames (3 fields now fit without growing the card) */
+/* compact, even spacing inside the two frames (3 fields + buttons + note must fit without touching the bottom edge) */
 @container scr (min-width: 761px) {
-  .arc-inner .overlay.login .card{padding:clamp(36px,5.4cqh,48px) 30px clamp(18px,3cqh,30px)}
-  .arc-inner .overlay.login .card h2{margin-bottom:clamp(10px,1.8cqh,18px)}
-  .arc-inner .overlay .card .field{margin-bottom:clamp(8px,1.5cqh,14px)}
-  .arc-inner .overlay .card .field span{margin-bottom:5px;font-size:15px}
-  .arc-inner .overlay .card .field input{padding:clamp(8px,1.3cqh,12px) 14px;font-size:19px}
-  .arc-inner .overlay .card .launch{margin-top:clamp(8px,1.5cqh,14px);min-height:44px}
-  .arc-inner .overlay .card .btn-ghost{margin-top:clamp(8px,1.3cqh,12px);min-height:40px}
-  .arc-inner .overlay .card .fine{margin-top:clamp(8px,1.4cqh,14px)}
+  .arc-inner .overlay.login .card{padding:clamp(28px,4.2cqh,40px) 28px clamp(14px,2.2cqh,22px)}
+  .arc-inner .overlay.login .card h2{margin-bottom:clamp(6px,1.1cqh,12px)}
+  .arc-inner .overlay .card .field{margin-bottom:clamp(6px,1cqh,10px)}
+  .arc-inner .overlay .card .field span{margin-bottom:4px;font-size:14px}
+  .arc-inner .overlay .card .field input{padding:clamp(6px,1cqh,9px) 14px;font-size:18px}
+  .arc-inner .overlay .card .launch{margin-top:clamp(6px,1cqh,10px);min-height:40px}
+  .arc-inner .overlay .card .btn-ghost{margin-top:8px;min-height:36px}
+  .arc-inner .overlay .card .fine{margin-top:clamp(6px,1cqh,10px)}
 }
 
 /* wide screens: logo, tagline and frames each get their own row, so nothing can sit on top of the tagline */
 @container scr (min-width: 1100px) {
   .arc-inner .overlay.login .wrap{
-    height:100%;min-height:0;overflow:hidden;
+    height:100%;min-height:0;overflow:visible;
     grid-template-rows:auto auto minmax(0,1fr);
     align-content:stretch;
-    padding:clamp(14px,2.6cqh,26px) clamp(24px,3cqw,48px) clamp(18px,3cqh,30px);
+    padding:clamp(2px,.8cqh,10px) clamp(24px,3cqw,48px) clamp(28px,4.8cqh,46px); /* less top space so the logo sits higher; extra room at the bottom so the frame corners are never cut */
   }
   .arc-inner .logo-wrap{transform:none;position:relative;z-index:1}
-  .arc-inner .starforge-tagline{position:relative;z-index:1;margin-top:clamp(8px,1.4cqh,16px)}
+  .arc-inner .starforge-tagline{position:relative;z-index:1;margin-top:clamp(12px,1.8cqh,20px)}
   .arc-inner .menu{
     grid-column:1 / -1;grid-row:3;justify-self:center;
-    align-self:safe center;min-height:0;max-height:100%;
+    align-self:start;min-height:0;max-height:100%; /* start = top spacing stays exactly as it is */
     margin-top:clamp(18px,3.2cqh,34px);
     width:100%;max-width:960px;
   }
   .arc-inner .overlay.login .card{min-height:0}
+}
+
+/* start screen frames: the sign-in / pilot frame grows to fit all its content (fields, Play game, How to play, note)
+   so nothing spills out of the frame; the rankings frame matches its height and its list scrolls inside */
+@container scr (min-width: 761px) {
+  .arc-inner .overlay.login .menu{max-height:none!important;flex:0 0 auto!important;align-items:stretch;flex-wrap:nowrap}
+  .arc-inner .overlay.login .card{height:auto!important;max-height:none!important;min-height:0!important;overflow:visible}
+  .arc-inner .overlay.login .card:not(.lb){justify-content:flex-start}
+  .arc-inner .overlay.login .card:not(.lb) > *{flex-shrink:0}
+  .arc-inner .overlay.login .card:not(.lb){padding-bottom:clamp(20px,2.8cqh,28px)}
+  .arc-inner .overlay.login .card .launch{margin-top:clamp(10px,1.4cqh,14px)}
+  .arc-inner .overlay.login .card .btn-ghost{margin-top:10px}
+  .arc-inner .overlay.login .card .fine{margin-top:clamp(10px,1.4cqh,14px);margin-bottom:0;text-align:center;line-height:1.45}
+  .arc-inner .overlay.login .lb{contain:size layout style;min-height:0!important}
+  .arc-inner .overlay.login .lb .rb-scroll{flex:1 1 0;min-height:0;max-height:none!important}
+}
+@container scr (min-width: 1100px) {
+  .arc-inner .overlay.login .wrap{height:auto!important;min-height:100%;grid-template-rows:auto auto auto!important;align-content:start}
+  .arc-inner .menu{max-height:none!important;align-self:start;margin-top:clamp(16px,2.6cqh,28px)}
 }
 `;
 
@@ -1285,8 +1325,14 @@ function GameInner({ mobile }: { mobile: boolean }) {
         <div className="overlay login">
           <div className="wrap">
             <div className="logo-wrap">
-              <h1 className="logo sf-text">STARFORGE</h1>
-              <svg className="logo-flare" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0l2.2 9.8L24 12l-9.8 2.2L12 24l-2.2-9.8L0 12l9.8-2.2z" /></svg>
+              <span className="sf-halo" aria-hidden="true" />
+              <span className="sf-line l" aria-hidden="true" />
+              <h1 className="logo sf-text">
+                Starforge
+                <svg className="sf-star big" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C12.9 8 16 11.1 24 12C16 12.9 12.9 16 12 24C11.1 16 8 12.9 0 12C8 11.1 11.1 8 12 0Z" /></svg>
+                <svg className="sf-star small" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0C12.9 8 16 11.1 24 12C16 12.9 12.9 16 12 24C11.1 16 8 12.9 0 12C8 11.1 11.1 8 12 0Z" /></svg>
+              </h1>
+              <span className="sf-line r" aria-hidden="true" />
             </div>
             <p className="sub starforge-tagline"><span>Forge Your Destiny</span></p>
 

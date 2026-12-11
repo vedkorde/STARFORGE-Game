@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@700&family=Inter:wght@400;500;600;700&family=Roboto+Condensed:wght@400;500;700&family=Archivo:wdth,wght@125,900&display=swap');
 /* =========================================================
    STARFORGE – global styles  ·  CONSOLE-FRAME theme
    Change the look in Game.tsx:  const THEME = 'gold' | 'violet'
@@ -1131,15 +1131,27 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin: 0 2px; b
 }
 
 /* =========================================================
-   v21 : unified Oswald Bold typography + balanced start screen
+   v21 : typography (headings = Oswald Bold, normal text = Inter) + balanced start screen
    ========================================================= */
 :root {
   --f-display: 'Oswald', sans-serif;
-  --f-body: 'Oswald', sans-serif;
+  --f-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 
-* {
-  font-family: 'Oswald', sans-serif !important;
+/* normal text: clean, readable, professional */
+html, body, input, textarea, select, button, p, li, label, span, small, em, i, a {
+  font-family: var(--f-body);
+}
+body { font-weight: 500; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+
+/* headings, titles, buttons, labels, scores: same Oswald Bold look as before */
+h1, h2, h3, h4, h5, h6, h2 small, strong, b,
+.card-title, .sub, .starforge-tagline, .starforge-tagline span, .ctag, .chips span,
+.launch, .btn-ghost, .launch *, .btn-ghost *,
+.field span, .stats span, .stats3 span, .score, .score *, .combo, .boss, .banner, .banner *,
+.sector-badge, .sector-name b, .rk, .hn, .delta, .myrank, .myrank *, .rank-num, .rank-num *,
+.score-big, .score-big *, .hull-dock .hl, .rtop em, .pinned em, kbd {
+  font-family: var(--f-display) !important;
   font-weight: 700 !important;
 }
 
@@ -1546,4 +1558,633 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin: 0 2px; b
   .overlay .card .field { margin-bottom: 12px; }
   .overlay .card .fine { margin-top: 12px; }
   .foot { margin-top: 18px; }                  /* only used below 1100px wide */
+}
+
+
+/* =========================================================
+   v27 : How-to-play rules text = Roboto Condensed (only the 4 rule boxes)
+         · STARFORGE title back as heavy, muscular white text
+   ========================================================= */
+.overlay.howto .card.how ul,
+.overlay.howto .card.how ul li,
+.overlay.howto .card.how ul li * {
+  font-family: 'Roboto Condensed', 'Arial Narrow', sans-serif !important;
+}
+.overlay.howto .card.how ul li { font-weight: 400 !important; }
+.overlay.howto .card.how ul li b,
+.overlay.howto .card.how ul li strong,
+.overlay.howto .card.how ul li kbd { font-weight: 700 !important; }
+
+.logo-wrap .logo.sf-text {
+  display: block; margin: 0; padding: 0; white-space: nowrap; line-height: 1.04;
+  font-family: 'Archivo', 'Arial Black', system-ui, sans-serif !important;
+  font-weight: 900 !important; font-stretch: 125%; font-variation-settings: 'wdth' 125;
+  font-size: min(9cqw, 13cqh, 118px); letter-spacing: .02em; text-transform: uppercase;
+  color: #fff; -webkit-text-fill-color: #fff; background: none; filter: none;
+  -webkit-text-stroke: .015em #fff;           /* a touch thicker strokes = more muscular */
+  text-shadow: 0 3px 0 rgb(0 0 0 / .45), 0 8px 20px rgb(0 0 0 / .55), 0 0 26px rgb(var(--a) / .45), 0 0 70px rgb(var(--a) / .25);
+}
+@container scr (max-width: 720px) { .logo-wrap .logo.sf-text { font-size: min(11cqw, 50px); } }
+.mc-inner .logo-wrap .logo.sf-text { font-size: min(10cqw, 34px); }
+
+
+/* =========================================================
+   v28 : STARFORGE title – bigger & broader, glow behind, side rails, twinkling stars
+   ========================================================= */
+.logo-wrap { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; gap: clamp(14px, 2.2cqw, 34px); }
+.logo-wrap .logo.sf-text {
+  position: relative; z-index: 1;
+  font-size: min(10.6cqw, 15cqh, 142px); letter-spacing: .03em; line-height: 1.02;
+  padding: .06em .1em .02em;
+  text-shadow:
+    0 2px 0 rgb(255 255 255 / .25),
+    0 4px 0 rgb(0 0 0 / .5),
+    0 10px 24px rgb(0 0 0 / .6),
+    0 0 18px rgb(255 214 140 / .55),
+    0 0 46px rgb(var(--a) / .55),
+    0 0 110px rgb(var(--a) / .35);
+}
+
+/* warm glow behind the name */
+.sf-halo {
+  position: absolute; z-index: 0; left: 50%; top: 50%; width: min(96%, 9em); height: 2.1em;
+  font-size: min(10.6cqw, 15cqh, 142px); transform: translate(-50%, -50%); pointer-events: none;
+  background:
+    radial-gradient(ellipse 50% 42% at 50% 52%, rgb(255 210 130 / .42), transparent 72%),
+    radial-gradient(ellipse 72% 60% at 50% 52%, rgb(var(--a) / .28), transparent 75%);
+  filter: blur(6px);
+}
+
+/* gold rails left and right of the name */
+.sf-line { position: relative; z-index: 1; flex: 0 1 clamp(40px, 9cqw, 150px); height: 2px; border-radius: 2px; }
+.sf-line.l { background: linear-gradient(90deg, transparent, var(--acc) 70%, #fff); box-shadow: 0 0 10px rgb(var(--a) / .8); }
+.sf-line.r { background: linear-gradient(270deg, transparent, var(--acc) 70%, #fff); box-shadow: 0 0 10px rgb(var(--a) / .8); }
+.sf-line::after { content: ''; position: absolute; top: 50%; width: 7px; height: 7px; background: #fff; transform: translateY(-50%) rotate(45deg); box-shadow: 0 0 10px #fff, 0 0 18px var(--acc); }
+.sf-line.l::after { right: -3px; }
+.sf-line.r::after { left: -3px; }
+
+/* sparkle stars on the name */
+.sf-star { position: absolute; fill: #fff; pointer-events: none; filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 12px var(--acc)) drop-shadow(0 0 22px var(--acc)); }
+.sf-star.big { width: .44em; height: .44em; right: -.22em; top: -.24em; animation: sfTwinkle 3.2s ease-in-out infinite; }
+.sf-star.small { width: .22em; height: .22em; left: -.06em; bottom: .02em; opacity: .85; animation: sfTwinkle 3.2s ease-in-out 1.6s infinite; }
+@keyframes sfTwinkle { 0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; } 50% { transform: scale(.7) rotate(45deg); opacity: .65; } }
+@media (prefers-reduced-motion: reduce) { .sf-star { animation: none; } }
+
+/* phone: no rails, still big */
+@container scr (max-width: 720px) {
+  .sf-line { display: none; }
+  .logo-wrap .logo.sf-text, .sf-halo { font-size: min(12.4cqw, 56px); }
+}
+.mc-inner .sf-line { display: none; }
+.mc-inner .logo-wrap .logo.sf-text, .mc-inner .sf-halo { font-size: min(11.6cqw, 40px); }
+
+/* =========================================================
+   v29 : sign-in box text (placeholders, typed text, bottom note) = same Oswald look as labels
+   ========================================================= */
+.field input,
+.field input::placeholder,
+.fine,
+.overlay .card .fine {
+  font-family: var(--f-display) !important;
+}
+.field input::placeholder { font-weight: 400; letter-spacing: .04em; }
+.field input { font-weight: 500; letter-spacing: .03em; }
+.fine, .overlay .card .fine { font-weight: 400 !important; letter-spacing: .03em; }
+
+
+/* =========================================================
+   v30 : PHONE only – Pilot / Sign-in + Rankings frames back to a compact size
+         (later "roomy" rules had made them too big; frames/borders unchanged)
+   ========================================================= */
+.mc-inner .menu { gap: 14px; margin-top: 12px; }
+.mc-inner .overlay.login .card { padding: 26px 14px 14px; min-height: 0; max-width: 100%; }
+
+/* titles */
+.mc-inner .overlay .card h2,
+.mc-inner .overlay.login .card h2 { font-size: 18px; margin-bottom: 10px; padding-inline: 4px; line-height: 1.2; }
+.mc-inner .overlay .card h2 small { font-size: 13px; margin-left: 6px; }
+
+/* pilot: stats + rank */
+.mc-inner .overlay .card .stats { gap: 8px; margin-bottom: 8px; }
+.mc-inner .overlay .card .stats > div { padding: 8px 6px; }
+.mc-inner .overlay .card .stats span { font-size: 12px; margin-bottom: 2px; }
+.mc-inner .overlay .card .stats strong { font-size: 22px; }
+.mc-inner .overlay .card .myrank { padding: 7px 12px; margin: 0 0 6px; gap: 8px; }
+.mc-inner .overlay .card .myrank span { font-size: 13px; }
+.mc-inner .overlay .card .myrank strong { font-size: 20px; }
+
+/* buttons + links */
+.mc-inner .overlay .card .launch { margin-top: 10px; min-height: 46px; padding: 10px 20px; font-size: 18px; }
+.mc-inner .overlay .card .btn-ghost,
+.mc-inner .overlay .card .btn-ghost.sm { margin-top: 8px; min-height: 40px; padding: 8px 16px; font-size: 16px; }
+.mc-inner .overlay .card .link { margin-top: 8px; padding: 6px 10px; font-size: 14px; }
+
+/* sign-in fields + note */
+.mc-inner .overlay .card .field { margin-bottom: 8px; }
+.mc-inner .overlay .card .field span { font-size: 12px; margin-bottom: 4px; }
+.mc-inner .overlay .card .field input { padding: 10px 12px; font-size: 16px; }
+.mc-inner .overlay .card .fine { margin-top: 8px; font-size: 13px; line-height: 1.35; }
+
+/* rankings list: shorter box that scrolls inside, nothing overlapping */
+.mc-inner .overlay.login .lb .rb-scroll,
+.mc-inner .overlay.login .rb-scroll { max-height: 200px !important; }
+.mc-inner .rb-row { gap: 8px; padding: 0 10px 0 6px; }
+.mc-inner .rk { width: 28px; height: 28px; font-size: 15px; flex: none; }
+.mc-inner .rtop { font-size: 15px; gap: 8px; min-width: 0; }
+.mc-inner .rtop b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-inner .rbar { margin-top: 4px; }
+.mc-inner .pinned { gap: 8px; margin-top: 8px; padding: 6px 10px 6px 6px; font-size: 15px; }
+.mc-inner .pinned b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+
+/* =========================================================
+   v31 : phone – a little air between the Pilot and Rankings frames
+         · scoreboard names + scores use the same Oswald font as the sign-in box
+   ========================================================= */
+.mc-inner .menu { gap: 24px; }
+
+.rb-row, .rb-row *,
+.pinned, .pinned *,
+.rtop, .rtop *, .rk {
+  font-family: var(--f-display) !important;
+}
+.rtop b, .pinned b { font-weight: 600 !important; letter-spacing: .03em; }
+.rtop i, .pinned i { font-weight: 700 !important; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+
+
+/* =========================================================
+   v32 : STARFORGE title = the reference look (Oswald Bold, plain white, same sizes)
+         · no halo / sparkle stars / Archivo stroke; side lines like the reference
+   ========================================================= */
+.logo-wrap .sf-halo,
+.logo-wrap .logo.sf-text .sf-star { display: none !important; }
+
+.logo-wrap .logo.sf-text {
+  font-family: 'Oswald', sans-serif !important;
+  font-weight: 700 !important;
+  font-stretch: 100% !important; font-variation-settings: normal !important;
+  font-size: min(8.4cqw, 12cqh, 96px) !important;
+  letter-spacing: .025em !important;
+  line-height: 1.08 !important;
+  padding: 0 !important;
+  transform: none !important; margin: 0 !important;
+  text-transform: uppercase;
+  color: #fff !important; -webkit-text-fill-color: #fff !important;
+  -webkit-text-stroke: 0 !important;
+  text-shadow: 0 2px 0 rgb(0 0 0 / .35), 0 0 22px rgb(var(--a) / .45), 0 0 60px rgb(var(--a) / .25) !important;
+}
+@container scr (max-width: 720px) { .logo-wrap .logo.sf-text { font-size: min(10cqw, 44px) !important; } }
+.mc-inner .logo-wrap .logo.sf-text { font-size: min(8.6cqw, 30px) !important; }
+
+/* side lines: slim gold lines like the reference */
+.logo-wrap .sf-line { flex: 0 1 clamp(24px, 5cqw, 84px); }
+.logo-wrap .sf-line::after { display: none; }
+
+/* =========================================================
+   v33 : STARFORGE logo sparkle + fixed, compact game-over layout
+   ========================================================= */
+
+/* Reference logo: one crisp star above the right side of the title. */
+.logo-wrap .logo.sf-text .sf-star.big {
+  display: block !important;
+  position: absolute;
+  width: .38em;
+  height: .38em;
+  right: -.19em;
+  top: -.17em;
+  opacity: 1;
+}
+.logo-wrap .logo.sf-text .sf-star.small {
+  display: none !important;
+}
+.logo-wrap .sf-line {
+  display: block !important;
+  flex: 0 1 clamp(24px, 5cqw, 84px);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(255 190 105 / .9));
+  box-shadow: 0 0 8px rgb(255 176 72 / .35);
+}
+.logo-wrap .sf-line.r {
+  background: linear-gradient(270deg, transparent, rgb(255 190 105 / .9));
+}
+.logo-wrap .sf-line::after {
+  display: none !important;
+}
+
+/* The game-over page stays inside the arcade screen; only the leaderboard
+   list itself can scroll when there are more entries than the visible area. */
+@container scr (min-width: 761px) {
+  .overlay.over {
+    overflow: hidden !important;
+    align-items: center;
+    justify-content: center;
+  }
+  .overlay.over .wrap {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: clamp(12px, 2cqh, 22px) clamp(16px, 2.2cqw, 30px);
+    justify-content: center;
+    gap: 0;
+    overflow: hidden;
+  }
+  .overlay.over .card-title {
+    font-size: clamp(28px, 4.4cqh, 42px);
+    line-height: 1.05;
+  }
+  .overlay.over .card-title::after {
+    margin-top: 7px;
+  }
+  .overlay.over .sub {
+    margin-top: 5px;
+    font-size: clamp(15px, 2cqh, 19px);
+    line-height: 1.15;
+  }
+  .overlay.over .over-grid {
+    width: min(100%, 840px);
+    max-width: 840px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    gap: clamp(14px, 1.8cqw, 22px);
+    margin-top: clamp(14px, 2cqh, 20px);
+    min-height: 0;
+    max-height: calc(100% - 104px);
+    align-items: stretch;
+  }
+  .overlay.over .over-grid > .card {
+    min-width: 0;
+    min-height: 0;
+    padding: clamp(22px, 3cqh, 30px) clamp(14px, 1.5cqw, 20px) 12px;
+    overflow: hidden;
+  }
+  .overlay.over .card h2 {
+    font-size: clamp(19px, 2.3cqh, 24px);
+    margin-bottom: 10px;
+  }
+  .overlay.over .score-big {
+    padding: 0;
+  }
+  .overlay.over .score-big strong {
+    margin-top: 0;
+    font-size: clamp(32px, 5.4cqh, 46px);
+    line-height: 1.05;
+  }
+  .overlay.over .record {
+    margin-top: 6px;
+    padding: 4px 14px;
+    font-size: clamp(12px, 1.7cqh, 15px);
+  }
+  .overlay.over .stats3 {
+    gap: 8px;
+    margin: 8px 0;
+  }
+  .overlay.over .stats3 > div {
+    padding: 7px 8px;
+  }
+  .overlay.over .stats3 span {
+    font-size: 12px;
+  }
+  .overlay.over .stats3 strong {
+    font-size: clamp(18px, 2.6cqh, 22px);
+  }
+  .overlay.over .rank-panel {
+    padding: 8px 10px;
+  }
+  .overlay.over .rank-panel .lbl {
+    font-size: 12px;
+  }
+  .overlay.over .rank-num strong {
+    font-size: clamp(34px, 5.4cqh, 48px);
+  }
+  .overlay.over .rank-msg {
+    margin-top: 3px;
+    font-size: clamp(13px, 1.8cqh, 16px);
+    line-height: 1.15;
+  }
+  .overlay.over .rank-total,
+  .overlay.over .rank-need {
+    margin-top: 3px;
+    font-size: 12px;
+  }
+  .overlay.over .save-state {
+    min-height: 14px;
+    margin: 6px 0 0;
+    font-size: 12px;
+    line-height: 1.15;
+  }
+  .overlay.over .btnrow {
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .overlay.over .btnrow > button {
+    min-width: 0;
+    min-height: 40px;
+    padding: 8px 12px;
+    margin-top: 0;
+    font-size: clamp(14px, 1.9cqh, 17px);
+  }
+  .overlay.over .lb {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  .overlay.over .lb .rb-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: min(40cqh, 350px) !important;
+    overflow-y: auto;
+  }
+  .overlay.over .rb-row {
+    height: calc(var(--row-h) - 10px);
+  }
+}
+
+/* Shorter desktop arcade windows: tighten the same layout without page scrolling. */
+@container scr (min-width: 761px) and (max-height: 760px) {
+  .overlay.over .wrap {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+  .overlay.over .over-grid {
+    margin-top: 10px;
+    max-height: calc(100% - 88px);
+    gap: 12px;
+  }
+  .overlay.over .over-grid > .card {
+    padding-top: 22px;
+    padding-bottom: 9px;
+  }
+  .overlay.over .stats3 {
+    margin: 6px 0;
+  }
+  .overlay.over .rank-panel {
+    padding: 6px 8px;
+  }
+  .overlay.over .save-state {
+    margin-top: 4px;
+  }
+  .overlay.over .lb .rb-scroll {
+    max-height: min(36cqh, 300px) !important;
+  }
+}
+
+
+/* =========================================================
+   v34 : STARFORGE logo - stable sparkle and visible gold side lines
+   Matches the supplied reference: one fixed star, slim horizontal rails.
+   ========================================================= */
+
+.logo-wrap {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: clamp(10px, 1.8cqw, 22px) !important;
+  overflow: visible !important;
+}
+
+.logo-wrap .logo.sf-text {
+  position: relative !important;
+  flex: 0 0 auto !important;
+  overflow: visible !important;
+}
+
+.logo-wrap .logo.sf-text .sf-star.big {
+  display: block !important;
+  position: absolute !important;
+  width: .38em !important;
+  height: .38em !important;
+  right: -.30em !important;
+  top: -.27em !important;
+  opacity: 1 !important;
+  transform: none !important;
+  animation: none !important;
+  filter: drop-shadow(0 0 3px rgb(255 255 255 / .75)) !important;
+}
+
+.logo-wrap .logo.sf-text .sf-star.small {
+  display: none !important;
+  animation: none !important;
+}
+
+.logo-wrap > .sf-line {
+  display: block !important;
+  position: relative !important;
+  z-index: 2 !important;
+  flex: 0 0 clamp(34px, 7.5cqw, 70px) !important;
+  width: clamp(34px, 7.5cqw, 70px) !important;
+  min-width: clamp(34px, 7.5cqw, 70px) !important;
+  height: 1px !important;
+  min-height: 1px !important;
+  max-height: 1px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: 0 0 5px rgb(255 190 105 / .35) !important;
+}
+
+.logo-wrap > .sf-line.l {
+  background: linear-gradient(90deg, transparent 0%, rgb(191 133 62 / .5) 38%, rgb(255 204 133 / .95) 100%) !important;
+}
+
+.logo-wrap > .sf-line.r {
+  background: linear-gradient(270deg, transparent 0%, rgb(191 133 62 / .5) 38%, rgb(255 204 133 / .95) 100%) !important;
+}
+
+.logo-wrap > .sf-line::after {
+  content: none !important;
+  display: none !important;
+}
+
+@container scr (max-width: 720px) {
+  .logo-wrap > .sf-line {
+    display: block !important;
+    flex-basis: clamp(20px, 5cqw, 36px) !important;
+    width: clamp(20px, 5cqw, 36px) !important;
+    min-width: clamp(20px, 5cqw, 36px) !important;
+  }
+}
+
+
+/* =========================================================
+   v35 : Game-over screen final spacing and frame visibility fix
+   Restore larger frames, prevent clipped frame decorations, and
+   lift/enlarge the heading with a clear gap before the panels.
+   ========================================================= */
+
+@container scr (min-width: 761px) {
+  .overlay.over {
+    overflow: hidden !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+  }
+
+  .overlay.over .wrap {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: clamp(12px, 2.2cqh, 24px) clamp(18px, 2.8cqw, 36px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0;
+    overflow: visible !important;
+  }
+
+  .overlay.over .card-title {
+    flex: 0 0 auto;
+    position: relative;
+    margin: 0;
+    transform: translateY(-7px);
+    font-size: clamp(36px, 5.2cqh, 52px);
+    line-height: 1.08;
+  }
+
+  .overlay.over .card-title::after {
+    margin-top: 8px;
+  }
+
+  .overlay.over .sub {
+    flex: 0 0 auto;
+    margin: 8px 0 0;
+    font-size: clamp(16px, 2.25cqh, 21px);
+    line-height: 1.2;
+  }
+
+  .overlay.over .over-grid {
+    flex: 0 1 auto;
+    width: min(100%, 920px);
+    max-width: 920px;
+    grid-template-columns: minmax(0, 420px) minmax(0, 460px);
+    justify-content: center;
+    align-items: stretch;
+    gap: clamp(18px, 2.2cqw, 28px);
+    margin-top: clamp(20px, 3cqh, 30px);
+    max-height: none !important;
+    min-height: 0;
+    overflow: visible !important;
+  }
+
+  .overlay.over .over-grid > .card {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    padding: 30px 22px 20px;
+    overflow: visible !important;
+  }
+
+  .overlay.over .card h2 {
+    font-size: clamp(20px, 2.4cqw, 23px);
+    margin-bottom: 14px;
+  }
+
+  .overlay.over .score-big {
+    padding: 4px 0 2px;
+  }
+
+  .overlay.over .score-big strong {
+    font-size: clamp(38px, 5.8cqh, 50px);
+    line-height: 1.08;
+  }
+
+  .overlay.over .stats3 {
+    gap: 10px;
+    margin: 14px 0 12px;
+  }
+
+  .overlay.over .stats3 > div {
+    padding: 10px;
+  }
+
+  .overlay.over .rank-panel {
+    padding: 14px 14px 12px;
+  }
+
+  .overlay.over .save-state {
+    margin: 8px 0 0;
+    min-height: 16px;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+
+  .overlay.over .btnrow {
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .overlay.over .btnrow > button {
+    min-height: 42px;
+    padding: 9px 14px;
+  }
+
+  .overlay.over .lb {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+
+  .overlay.over .lb .rb-scroll {
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: min(42cqh, 360px) !important;
+    overflow-y: auto;
+  }
+
+  .overlay.over .rb-row {
+    height: var(--row-h);
+  }
+}
+
+/* Compact-height desktop screens: preserve full frame outlines and controls. */
+@container scr (min-width: 761px) and (max-height: 760px) {
+  .overlay.over .wrap {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .overlay.over .card-title {
+    transform: translateY(-5px);
+    font-size: clamp(34px, 5cqh, 44px);
+  }
+
+  .overlay.over .sub {
+    margin-top: 6px;
+    font-size: clamp(15px, 2cqh, 18px);
+  }
+
+  .overlay.over .over-grid {
+    margin-top: clamp(16px, 2.4cqh, 22px);
+    gap: 18px;
+  }
+
+  .overlay.over .over-grid > .card {
+    padding: 26px 18px 14px;
+  }
+
+  .overlay.over .score-big {
+    padding: 2px 0;
+  }
+
+  .overlay.over .stats3 {
+    margin: 9px 0 8px;
+  }
+
+  .overlay.over .stats3 > div {
+    padding: 8px;
+  }
+
+  .overlay.over .rank-panel {
+    padding: 9px 10px;
+  }
+
+  .overlay.over .save-state {
+    margin-top: 5px;
+  }
+
+  .overlay.over .lb .rb-scroll {
+    max-height: min(35cqh, 270px) !important;
+  }
 }
