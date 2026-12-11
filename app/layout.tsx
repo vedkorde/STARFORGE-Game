@@ -7,6 +7,11 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'STARFORGE — TECHNEX 2026',
   description: 'A fast space shooter. Fly through six sectors, beat the bosses and climb the record board.',
+  icons: {
+    icon: '/favicon.png',
+    shortcut: '/favicon.png',
+    apple: '/favicon.png',
+  },
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#05060f' };
 

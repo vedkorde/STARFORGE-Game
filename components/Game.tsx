@@ -9,6 +9,7 @@ const THEME: 'gold' | 'violet' = 'gold';
 const BOARD_SIZE = 50;
 const ROW_H = 64; // keep in sync with --row-h in globals.css
 const BOSS_NAMES = ['Juggernaut', 'Siege Titan', 'Warlord'];
+const TECHNEX_URL = process.env.NEXT_PUBLIC_TECHNEX_URL || 'https://technexsvpcet.com';
 
 interface Player { name: string; email: string; phone?: string }
 interface Profile { name: string; email: string; score: number; best: number; plays: number }
@@ -92,7 +93,17 @@ const ICON = {
   shield: 'M12 2 4 5v6c0 5 3.4 9.3 8 11 4.6-1.7 8-6 8-11V5z',
   crown: 'M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z',
   star: 'M12 2l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17l-6.1 3.4 1.5-6.8L2.2 9l6.9-.7z',
+  arrowLeft: 'M19 11H7.83l4.88-4.88L11.3 4.7 4 12l7.3 7.3 1.41-1.42L7.83 13H19z',
 };
+
+function BackToTechnex() {
+  return (
+    <a className="back-technex" href={TECHNEX_URL}>
+      <Icon d={ICON.arrowLeft} size={15} />
+      <span>Back to Technex</span>
+    </a>
+  );
+}
 
 /* ------------------------------------------------------------------ */
 /* Decorations: frame details + animated menu background               */
@@ -442,6 +453,7 @@ export function GameOverView({
 
   return (
     <div className="overlay dim over">
+      <BackToTechnex />
       <div className="wrap">
         <h2 className="card-title">Ship destroyed</h2>
         <p className="sub">Reached sector {lvIndex + 1} · {sec.name}</p>
@@ -1323,6 +1335,7 @@ function GameInner({ mobile }: { mobile: boolean }) {
 
       {hud.phase === 'ready' && (
         <div className={`overlay login${showForm ? '' : ' has-pilot'}`}>
+          <BackToTechnex />
           <div className="wrap">
             <div className="logo-wrap">
               <span className="sf-halo" aria-hidden="true" />
