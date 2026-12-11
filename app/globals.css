@@ -159,6 +159,8 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin: 0 2px; b
 .overlay.howto { background: rgb(var(--dim2) / .94); }
 .card-title { margin: 0; font: 700 clamp(28px, 7cqw, 48px) var(--f-display); letter-spacing: .01em; text-shadow: 0 0 36px rgb(var(--a) / .7); }
 .card-title::after { content: ''; display: block; width: 120px; height: 3px; margin: 12px auto 0; background: linear-gradient(90deg, transparent, var(--acc), transparent); }
+.overlay.over .card-title { font-size: clamp(40px, 9.4cqw, 70px); transform: translateY(-6px); }
+.overlay.over .sub { font-size: clamp(20px, 4.2cqw, 26px); transform: translateY(-6px); }
 .sub { margin: 10px 0 0; font: 500 clamp(17px, 3.6cqw, 21px) var(--f-display); color: var(--acc2); }
 
 /* ---------- cards ---------- */
@@ -671,10 +673,13 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin: 0 2px; b
 
   /* game-over + how-to */
   .over-grid, .how-grid { width: 100%; max-width: 320px; gap: 26px; margin-top: 22px; }
+  .overlay.over .over-grid { gap: 42px; }
   .how { padding: 24px 14px 14px; }
   .how ul { font-size: 16.5px; }
   .card-title { font-size: clamp(28px, 8cqw, 36px); }
+  .overlay.over .card-title { font-size: clamp(38px, 10.4cqw, 52px); }
   .sub { font-size: 17px; }
+  .overlay.over .sub { font-size: clamp(19px, 4.8cqw, 23px); }
   .launch.big { max-width: 320px; }
 
   /* in-game HUD */
@@ -899,7 +904,10 @@ kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin: 0 2px; b
 .mc-inner .overlay.login .card { max-width: 100%; }
 .mc-inner .card { padding: 24px 14px 14px; }
 .mc-inner .card-title { font-size: clamp(26px, 8cqw, 34px); }
+.mc-inner .overlay.over .card-title { font-size: clamp(35px, 10cqw, 46px); }
+.mc-inner .overlay.over .sub { font-size: clamp(18px, 4.6cqw, 22px); }
 .mc-inner .over-grid, .mc-inner .how-grid { max-width: 100%; gap: 22px; margin-top: 16px; }
+.mc-inner .overlay.over .over-grid { gap: 36px; }
 .mc-inner .launch.big { max-width: 100%; margin-top: 14px; }
 .mc-inner .foot .hint { display: none; }
 .mc-inner .foot .chips { margin-top: 12px; }
@@ -2036,8 +2044,8 @@ h1, h2, h3, h4, h5, h6, h2 small, strong, b,
     flex: 0 0 auto;
     position: relative;
     margin: 0;
-    transform: translateY(-7px);
-    font-size: clamp(36px, 5.2cqh, 52px);
+    transform: translateY(-18px);
+    font-size: clamp(52px, 7.6cqh, 78px);
     line-height: 1.08;
   }
 
@@ -2047,19 +2055,20 @@ h1, h2, h3, h4, h5, h6, h2 small, strong, b,
 
   .overlay.over .sub {
     flex: 0 0 auto;
-    margin: 8px 0 0;
-    font-size: clamp(16px, 2.25cqh, 21px);
+    margin: 12px 0 0;
+    transform: translateY(-18px);
+    font-size: clamp(20px, 2.8cqh, 26px);
     line-height: 1.2;
   }
 
   .overlay.over .over-grid {
     flex: 0 1 auto;
-    width: min(100%, 920px);
-    max-width: 920px;
+    width: min(100%, 980px);
+    max-width: 980px;
     grid-template-columns: minmax(0, 420px) minmax(0, 460px);
     justify-content: center;
     align-items: stretch;
-    gap: clamp(18px, 2.2cqw, 28px);
+    gap: clamp(38px, 4.5cqw, 60px);
     margin-top: clamp(20px, 3cqh, 30px);
     max-height: none !important;
     min-height: 0;
@@ -2146,18 +2155,19 @@ h1, h2, h3, h4, h5, h6, h2 small, strong, b,
   }
 
   .overlay.over .card-title {
-    transform: translateY(-5px);
-    font-size: clamp(34px, 5cqh, 44px);
+    transform: translateY(-12px);
+    font-size: clamp(46px, 6.8cqh, 64px);
   }
 
   .overlay.over .sub {
-    margin-top: 6px;
-    font-size: clamp(15px, 2cqh, 18px);
+    margin-top: 10px;
+    transform: translateY(-12px);
+    font-size: clamp(18px, 2.4cqh, 22px);
   }
 
   .overlay.over .over-grid {
     margin-top: clamp(16px, 2.4cqh, 22px);
-    gap: 18px;
+    gap: clamp(32px, 4cqw, 48px);
   }
 
   .overlay.over .over-grid > .card {
@@ -2187,4 +2197,62 @@ h1, h2, h3, h4, h5, h6, h2 small, strong, b,
   .overlay.over .lb .rb-scroll {
     max-height: min(35cqh, 270px) !important;
   }
+}
+
+/* Move Pilot + Rankings cards down slightly when signed in; keep Sign-in layout unchanged. */
+@container scr (min-width: 761px) {
+  .overlay.login.has-pilot .menu {
+    margin-top: clamp(72px, 10.5cqh, 118px);
+  }
+}
+
+@container scr (min-width: 1100px) {
+  .overlay.login.has-pilot .menu {
+    margin-top: clamp(56px, 8cqh, 96px);
+  }
+}
+
+@container scr (min-width: 761px) and (max-height: 760px) {
+  .overlay.login.has-pilot .menu {
+    margin-top: clamp(48px, 6.8cqh, 74px);
+  }
+}
+
+@container scr (max-width: 760px) {
+  .overlay.login.has-pilot .menu {
+    margin-top: 64px;
+  }
+}
+
+.mc-inner .overlay.login .wrap {
+  padding-top: 34px;
+}
+
+.mc-inner .overlay.login .menu {
+  margin-top: 28px;
+}
+
+.mc-inner .overlay.login.has-pilot .menu {
+  margin-top: 52px;
+}
+
+@container scr (max-width: 720px) {
+  .overlay.login .wrap {
+    padding-top: 48px;
+  }
+
+  .overlay.login .menu {
+    margin-top: 52px;
+  }
+
+  .overlay.login.has-pilot .menu {
+    margin-top: 78px;
+  }
+}
+
+.overlay.login .card .link,
+.link {
+  font-family: 'Roboto Condensed', 'Arial Narrow', sans-serif !important;
+  font-weight: 500;
+  letter-spacing: .02em;
 }

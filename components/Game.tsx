@@ -1322,7 +1322,7 @@ function GameInner({ mobile }: { mobile: boolean }) {
       )}
 
       {hud.phase === 'ready' && (
-        <div className="overlay login">
+        <div className={`overlay login${showForm ? '' : ' has-pilot'}`}>
           <div className="wrap">
             <div className="logo-wrap">
               <span className="sf-halo" aria-hidden="true" />
