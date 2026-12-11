@@ -10,7 +10,7 @@ const BOARD_SIZE = 50;
 const ROW_H = 64; // keep in sync with --row-h in globals.css
 const BOSS_NAMES = ['Juggernaut', 'Siege Titan', 'Warlord'];
 
-interface Player { name: string; email: string }
+interface Player { name: string; email: string; phone?: string }
 interface Profile { name: string; email: string; score: number; best: number; plays: number }
 interface BoardRow { name: string; score: number; sector: number }
 
@@ -516,12 +516,16 @@ export function GameOverView({
 /* lights, kone) kabhi nahi bigadte.                                   */
 /*                                                                     */
 /* public/ me ye files chahiye:                                        */
-/*   /game_desktop_new.webm   (intro video)                            */
+/*   /game_desktop_new.webm   (intro video, desktop)                   */
+/*   /game_mobile.webm        (intro video, phones only)               */
 /*   /arcade.webp             (2560 x 1440, screen TRANSPARENT)        */
 /* ------------------------------------------------------------------ */
 
 const INTRO_WEBM = '/game_desktop_new.webm';
 const INTRO_MP4 = '/game_desktop_new.mp4'; // backup: purane Safari ke liye (optional)
+// phone-only intro (portrait 9:16) - desktop never plays this one
+const INTRO_MOBILE_WEBM = '/game_mobile.webm';
+const INTRO_MOBILE_MP4 = '/game_mobile.mp4'; // optional backup for old Safari
 const ARCADE_IMG = '/arcade.webp';
 
 const MIN_H = 720; // game ko kam se kam itni "virtual height" milti hai (chhoti screen pe auto scale-down)
@@ -543,6 +547,47 @@ const ARC_CSS = `
 .arc-inner .hud{right:var(--safe-x)}
 .arc-inner .mid{right:var(--safe-x)}
 .arc-inner .overlay{padding:var(--safe-y) var(--safe-x)}
+
+/* in-game HUD (desktop): sector + boss panel top-right, pause / sound / full-screen buttons bottom-right */
+.hud-tools{display:contents}
+.arc-inner .hud{bottom:var(--pad);align-items:flex-start}
+.arc-inner .hud-tools{display:flex;gap:8px;position:absolute;right:0;bottom:0}
+.arc-inner .mid{left:auto;right:var(--safe-x);top:var(--pad);width:min(520px,44cqw);transform:none}
+
+/* start screen: no scrollbar (it shifts everything off-centre) */
+.arc-inner .overlay.login{scrollbar-width:none}
+.arc-inner .overlay.login::-webkit-scrollbar{display:none}
+
+/* compact, even spacing inside the two frames (3 fields now fit without growing the card) */
+@container scr (min-width: 761px) {
+  .arc-inner .overlay.login .card{padding:clamp(36px,5.4cqh,48px) 30px clamp(18px,3cqh,30px)}
+  .arc-inner .overlay.login .card h2{margin-bottom:clamp(10px,1.8cqh,18px)}
+  .arc-inner .overlay .card .field{margin-bottom:clamp(8px,1.5cqh,14px)}
+  .arc-inner .overlay .card .field span{margin-bottom:5px;font-size:15px}
+  .arc-inner .overlay .card .field input{padding:clamp(8px,1.3cqh,12px) 14px;font-size:19px}
+  .arc-inner .overlay .card .launch{margin-top:clamp(8px,1.5cqh,14px);min-height:44px}
+  .arc-inner .overlay .card .btn-ghost{margin-top:clamp(8px,1.3cqh,12px);min-height:40px}
+  .arc-inner .overlay .card .fine{margin-top:clamp(8px,1.4cqh,14px)}
+}
+
+/* wide screens: logo, tagline and frames each get their own row, so nothing can sit on top of the tagline */
+@container scr (min-width: 1100px) {
+  .arc-inner .overlay.login .wrap{
+    height:100%;min-height:0;overflow:hidden;
+    grid-template-rows:auto auto minmax(0,1fr);
+    align-content:stretch;
+    padding:clamp(14px,2.6cqh,26px) clamp(24px,3cqw,48px) clamp(18px,3cqh,30px);
+  }
+  .arc-inner .logo-wrap{transform:none;position:relative;z-index:1}
+  .arc-inner .starforge-tagline{position:relative;z-index:1;margin-top:clamp(8px,1.4cqh,16px)}
+  .arc-inner .menu{
+    grid-column:1 / -1;grid-row:3;justify-self:center;
+    align-self:safe center;min-height:0;max-height:100%;
+    margin-top:clamp(18px,3.2cqh,34px);
+    width:100%;max-width:960px;
+  }
+  .arc-inner .overlay.login .card{min-height:0}
+}
 `;
 
 interface ArcLayout {
@@ -569,7 +614,7 @@ function arcLayout(vw: number, vh: number): ArcLayout {
   return { k, exX, exY, mx, my, box: { left: l, top: t, width: r - l, height: b - t } };
 }
 
-function Arcade({ children }: { children: React.ReactNode }) {
+function Arcade({ children, mobile = false }: { children: React.ReactNode; mobile?: boolean }) {
   const root = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const cv = useRef<HTMLCanvasElement>(null);
@@ -580,6 +625,55 @@ function Arcade({ children }: { children: React.ReactNode }) {
   const [artReady, setArtReady] = useState(false);
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [fit, setFit] = useState({ s: 1, w: 0, h: 0 }); // game ka scale + virtual size
+
+  // phone: Chrome "Desktop site" mode renders the page ~2.5x too wide -> scale the game back up
+  const [zoom, setZoom] = useState(1);
+  useEffect(() => {
+    if (!mobile) return;
+    const update = () => {
+      const { width: sw, height: sh } = window.screen;
+      const real = window.innerWidth <= window.innerHeight ? Math.min(sw, sh) : Math.max(sw, sh);
+      const z = real > 0 ? window.innerWidth / real : 1;
+      setZoom(z > 1.15 ? Math.round(z * 100) / 100 : 1);
+    };
+    update();
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, [mobile]);
+
+  // after fullscreen / address-bar / orientation changes make sure everything re-measures
+  useEffect(() => {
+    if (!mobile) return;
+    let t1 = 0, t2 = 0;
+    const nudge = () => {
+      window.clearTimeout(t1); window.clearTimeout(t2);
+      t1 = window.setTimeout(() => window.dispatchEvent(new Event('resize')), 120);
+      t2 = window.setTimeout(() => window.dispatchEvent(new Event('resize')), 500);
+    };
+    document.addEventListener('fullscreenchange', nudge);
+    window.addEventListener('orientationchange', nudge);
+    window.visualViewport?.addEventListener('resize', nudge);
+    return () => {
+      window.clearTimeout(t1); window.clearTimeout(t2);
+      document.removeEventListener('fullscreenchange', nudge);
+      window.removeEventListener('orientationchange', nudge);
+      window.visualViewport?.removeEventListener('resize', nudge);
+    };
+  }, [mobile]);
+
+  // phone: first tap -> real full screen (browsers only allow it after a user gesture)
+  useEffect(() => {
+    if (!mobile) return;
+    const goFull = () => {
+      if (inDesktopSiteMode()) return; // would push the game into a small box in a corner
+      const el = document.documentElement;
+      if (!document.fullscreenElement && el.requestFullscreen) {
+        void el.requestFullscreen({ navigationUI: 'hide' } as FullscreenOptions).catch(() => undefined);
+      }
+    };
+    window.addEventListener('pointerup', goFull, { once: true });
+    return () => window.removeEventListener('pointerup', goFull);
+  }, [mobile]);
 
   // arcade image load
   useEffect(() => {
@@ -651,14 +745,14 @@ function Arcade({ children }: { children: React.ReactNode }) {
       const w = el.clientWidth;
       const h = el.clientHeight;
       if (!w || !h) return;
-      const s = Math.min(1, h / MIN_H);
+      const s = mobile ? zoom : Math.min(1, h / MIN_H); // phone: 1:1 (the phone layout is made for it), desktop: shrink on short windows
       setFit((p) => (p.s === s && Math.abs(p.w - w / s) < 0.5 && Math.abs(p.h - h / s) < 0.5 ? p : { s, w: w / s, h: h / s }));
     };
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     measure();
     return () => ro.disconnect();
-  }, []);
+  }, [mobile, zoom]);
 
   // size badle to game engine ko resize event bhejo
   useEffect(() => {
@@ -670,12 +764,14 @@ function Arcade({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const v = video.current;
     if (!v) return;
-    v.src = v.canPlayType('video/webm; codecs="vp9, opus"') ? INTRO_WEBM : INTRO_MP4;
+    const webm = v.canPlayType('video/webm; codecs="vp9, opus"');
+    v.src = mobile ? (webm ? INTRO_MOBILE_WEBM : INTRO_MOBILE_MP4) : webm ? INTRO_WEBM : INTRO_MP4;
     v.muted = false;
     v.play().catch(() => {
       v.muted = true;
       v.play().catch(() => setBlocked(true));
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- source is chosen once, when the intro starts
   }, []);
 
   const skip = () => {
@@ -706,12 +802,13 @@ function Arcade({ children }: { children: React.ReactNode }) {
     top: 0,
     width: fit.w || '100%',
     height: fit.h || '100%',
-    transform: fit.s < 1 ? `scale(${fit.s})` : undefined,
+    transform: fit.s !== 1 ? `scale(${fit.s})` : undefined, // < 1 = shrink (desktop), > 1 = phone "Desktop site" mode
     transformOrigin: '0 0',
     containerType: 'size',
     containerName: 'scr',
     '--safe-x': `${SAFE_X * fit.w}px`,
     '--safe-y': `${SAFE_Y * fit.h}px`,
+    ...(mobile ? { '--pad': '16px', '--padx': '16px' } : null),
   } as React.CSSProperties;
 
   return (
@@ -720,7 +817,7 @@ function Arcade({ children }: { children: React.ReactNode }) {
 
       {/* 1) game (frame ke neeche, transparent screen se dikhta hai) */}
       <div ref={box} style={boxStyle}>
-        <div className="arc-inner" style={innerStyle}>
+        <div className={mobile ? 'mc-inner' : 'arc-inner'} style={innerStyle}>
           {children}
         </div>
       </div>
@@ -753,7 +850,7 @@ function Arcade({ children }: { children: React.ReactNode }) {
           inset: 0,
           width: '100%',
           height: '100%',
-          objectFit: 'cover',
+          objectFit: mobile ? 'contain' : 'cover', // phone portrait: show the whole video, nothing cropped
           objectPosition: 'center',
           opacity: done ? 0 : 1,
           transition: fade,
@@ -822,8 +919,6 @@ function Arcade({ children }: { children: React.ReactNode }) {
 /*   /console-mobile.webp   (console frame, screen is TRANSPARENT)     */
 /* ------------------------------------------------------------------ */
 
-const MC_IMG = '/console-mobile.webp';
-
 // Portrait phones / narrow windows get the console. Everything else gets <Arcade>.
 const MOBILE_Q = '(max-width: 820px) and (max-aspect-ratio: 1/1)';
 
@@ -835,76 +930,20 @@ function isPhone() {
   const short = Math.min(window.screen.width, window.screen.height);
   return touch && short > 0 && short <= PHONE_MAX;
 }
-const wantsMobileShell = () => isPhone() || window.matchMedia(MOBILE_Q).matches;
-
-function MobileConsole({ children }: { children: React.ReactNode }) {
-  const [ready, setReady] = useState(false);
-
-  // "Desktop site" mode renders the page ~2.5x too wide, so text would look tiny.
-  // Scale the game back up so it looks the same as in normal mode.
-  const [zoom, setZoom] = useState(1);
-  useEffect(() => {
-    const update = () => {
-      const { width: sw, height: sh } = window.screen;
-      const real = window.innerWidth <= window.innerHeight ? Math.min(sw, sh) : Math.max(sw, sh);
-      const z = real > 0 ? window.innerWidth / real : 1;
-      setZoom(z > 1.15 ? Math.round(z * 100) / 100 : 1);
-    };
-    update();
-    window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
-  }, []);
-
-  // preload the frame; show the game only once the frame is there (no flash of a bare rectangle)
-  useEffect(() => {
-    let alive = true;
-    const img = new Image();
-    const done = () => { if (alive) setReady(true); };
-    img.onload = done;
-    img.onerror = done; // file missing -> still show the game
-    img.src = MC_IMG;
-    if (img.complete) done();
-    return () => { alive = false; };
-  }, []);
-
-  // once visible, make the engine re-measure its canvas
-  useEffect(() => {
-    const id = requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
-    return () => cancelAnimationFrame(id);
-  }, [ready]);
-
-  return (
-    <div className="mc-root">
-      <div className="mc-frame">
-        {/* game lives in the screen hole; the frame (3 slices) is drawn on top of it */}
-        <div className="mc-screen" style={{ opacity: ready ? 1 : 0 }}>
-          <div
-            className="mc-inner"
-            style={zoom > 1 ? {
-              inset: 'auto', left: 0, top: 0,
-              width: `${100 / zoom}%`, height: `${100 / zoom}%`,
-              transform: `scale(${zoom})`, transformOrigin: '0 0',
-            } : undefined}
-          >
-            {children}
-          </div>
-        </div>
-
-        {/* frame = top slice + stretched middle + bottom slice -> fills ANY phone height, gold touches the edges */}
-        <div className="mc-art mc-mid" aria-hidden="true" />
-        <div className="mc-art mc-top" aria-hidden="true" />
-        <div className="mc-art mc-bot" aria-hidden="true" />
-      </div>
-    </div>
-  );
+// Chrome "Desktop site" mode on a phone: page is laid out ~2.5x too wide. Real fullscreen
+// shrinks the whole page into a corner in this mode, so we never request it there.
+function inDesktopSiteMode() {
+  const { width: sw, height: sh } = window.screen;
+  const real = window.innerWidth <= window.innerHeight ? Math.min(sw, sh) : Math.max(sw, sh);
+  return real > 0 && window.innerWidth / real > 1.15 && isPhone();
 }
+const wantsMobileShell = () => isPhone() || window.matchMedia(MOBILE_Q).matches;
 
 /* ------------------------------------------------------------------ */
 /* Main component                                                      */
 /* ------------------------------------------------------------------ */
 
 function GameInner({ mobile }: { mobile: boolean }) {
-  const Shell = mobile ? MobileConsole : Arcade;
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<Engine | null>(null);
 
@@ -939,7 +978,7 @@ function GameInner({ mobile }: { mobile: boolean }) {
   const [player, setPlayer] = useState<Player | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState<Player>({ name: '', email: '' });
+  const [form, setForm] = useState<Player>({ name: '', email: '', phone: '' });
   const [errors, setErrors] = useState<Partial<Player>>({});
   const [busy, setBusy] = useState(false);
   const [formError, setFormError] = useState('');
@@ -1002,7 +1041,7 @@ function GameInner({ mobile }: { mobile: boolean }) {
         const p = JSON.parse(raw) as Player;
         if (p.name && p.email) {
           setPlayer(p);
-          setForm(p);
+          setForm({ ...p, phone: p.phone ?? '' });
           post<{ profile: Profile }>('/api/player', p)
             .then((d) => {
               if (!active) return;
@@ -1068,10 +1107,11 @@ function GameInner({ mobile }: { mobile: boolean }) {
   const submit = async (ev: React.FormEvent) => {
     ev.preventDefault();
     if (busy) return;
-    const clean: Player = { name: form.name.trim(), email: form.email.trim().toLowerCase() };
+    const clean: Player = { name: form.name.trim(), email: form.email.trim().toLowerCase(), phone: (form.phone ?? '').replace(/\D/g, '') };
     const er: Partial<Player> = {};
     if (clean.name.length < 2) er.name = 'Enter your name';
     if (!EMAIL.test(clean.email)) er.email = 'Enter a valid email';
+    if (!/^\d{10}$/.test(clean.phone ?? '')) er.phone = 'Enter a valid 10-digit mobile number';
     setErrors(er);
     setFormError('');
     if (Object.keys(er).length) return;
@@ -1092,6 +1132,7 @@ function GameInner({ mobile }: { mobile: boolean }) {
   };
 
   const toggleFull = () => {
+    if (!document.fullscreenElement && mobile && inDesktopSiteMode()) return;
     if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen?.().catch(() => undefined);
   };
@@ -1116,10 +1157,11 @@ function GameInner({ mobile }: { mobile: boolean }) {
         type={type}
         autoComplete={ac}
         placeholder={ph}
-        value={form[k]}
+        value={form[k] ?? ''}
+        {...(k === 'phone' ? { inputMode: 'numeric' as const, maxLength: 10, pattern: '[0-9]*' } : null)}
         aria-invalid={Boolean(errors[k])}
         onChange={(e) => {
-          setForm({ ...form, [k]: e.target.value });
+          setForm({ ...form, [k]: k === 'phone' ? e.target.value.replace(/\D/g, '').slice(0, 10) : e.target.value });
           if (errors[k]) setErrors({ ...errors, [k]: undefined });
         }}
       />
@@ -1133,7 +1175,7 @@ function GameInner({ mobile }: { mobile: boolean }) {
       data-theme={THEME}
       style={{ ['--sec' as string]: sec.a, ['--sec2' as string]: sec.b }}
     >
-      <Shell>
+      <Arcade mobile={mobile}>
       <canvas ref={canvas} className="canvas" aria-label="STARFORGE game board" />
 
       {(hud.phase !== 'playing' || how) && <Backdrop solid={hud.phase === 'ready'} />}
@@ -1151,6 +1193,7 @@ function GameInner({ mobile }: { mobile: boolean }) {
 
             <div className="spacer" />
 
+            <div className="hud-tools">
             <button className="icon" onClick={() => engine.current?.togglePause()} aria-label="Pause">
               {hud.phase === 'paused' ? '▶' : '❚❚'}
             </button>
@@ -1164,6 +1207,7 @@ function GameInner({ mobile }: { mobile: boolean }) {
             <button className="icon fs" onClick={toggleFull} aria-label="Toggle full screen">
               {full ? '⤡' : '⤢'}
             </button>
+            </div>
           </header>
 
           <div className="mid">
@@ -1254,6 +1298,7 @@ function GameInner({ mobile }: { mobile: boolean }) {
                   <h2>Enter your details to fly</h2>
                   {field('name', 'Name', 'text', 'name', 'Your name')}
                   {field('email', 'Email', 'email', 'email', 'you@example.com')}
+                  {field('phone', 'Mobile number', 'tel', 'tel', '10-digit mobile number')}
                   {formError && <p className="err" role="alert">{formError}</p>}
                   <button className="launch" type="submit" disabled={busy}>{busy ? 'Connecting…' : 'Play game'}</button>
                   <button type="button" className="btn-ghost sm" onClick={() => setHow({ mode: 'info' })}>How to play</button>
@@ -1323,7 +1368,7 @@ function GameInner({ mobile }: { mobile: boolean }) {
           cta={how.mode === 'start' ? 'Got it — launch!' : 'Close'}
         />
       )}
-      </Shell>
+      </Arcade>
     </main>
   );
 }

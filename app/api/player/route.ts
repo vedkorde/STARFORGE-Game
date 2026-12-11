@@ -1,3 +1,4 @@
+
 import { NextResponse } from 'next/server';
 import { upsertPlayer } from '@/lib/db';
 
@@ -5,6 +6,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE = /^\d{10}$/;
 
 export async function POST(req: Request) {
   let b: Record<string, unknown>;
@@ -20,6 +22,7 @@ export async function POST(req: Request) {
 
   const name = String(b.name ?? '').trim().slice(0, 40);
   const email = String(b.email ?? '').trim().toLowerCase().slice(0, 120);
+  const phone = String(b.phone ?? '').replace(/\D/g, '');
 
   if (name.length < 2) {
     return NextResponse.json(
@@ -35,9 +38,16 @@ export async function POST(req: Request) {
     );
   }
 
+  if (!PHONE.test(phone)) {
+    return NextResponse.json(
+      { error: 'Enter a valid 10-digit mobile number' },
+      { status: 400 }
+    );
+  }
+
   try {
     return NextResponse.json({
-      profile: await upsertPlayer(name, email)
+      profile: await upsertPlayer(name, email, phone),
     });
   } catch (e) {
     console.error(e);
